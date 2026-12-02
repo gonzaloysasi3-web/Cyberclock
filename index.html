@@ -255,7 +255,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v17</span>
+    <span class="ver" id="ver">v18</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -886,7 +886,7 @@ function newGame() {
     st: {cpu: 0, gpu: 0, ram: 0, dis: 0, psu: 0, ssd: 0, raf: 0, esc: 0, ven: 0, av: 0, wifi: 0},
     fanA: 0, avT: 2, wifiT: 1, zaps: [],
     level: 1, xp: 0, xpNext: 6, pending: 0,
-    enemies: [], mines: [], corpses: [], bullets: [], ebul: [], gems: [], pickups: [], parts: [], rings: [], planes: [],
+    bossKills: 0, enemies: [], mines: [], corpses: [], bullets: [], ebul: [], gems: [], pickups: [], parts: [], rings: [], planes: [],
     spawnT: 2, waveT: 90, planeT: 25, shake: 0, hurtFlash: 0, biome: -1,
     cam: {x: -W / 2, y: -H / 2}, seen: {gusano: true}, boss: null, bossDone: {}, dyingT: 0, saved: false,
   };
@@ -927,17 +927,20 @@ function spawnEnemy(type, ang, dist) {
 function startBoss(bt) {
   spawnEnemy(bt, Math.random() * Math.PI * 2, spawnR() - 30); sfx('boss'); S.p.inv = Math.max(S.p.inv, 1);
 }
+// Each boss killed retires one more early virus for good (the gusano goes first).
+const RETIRE_ORDER = ['gusano', 'adware', 'troyano', 'spyware'];
+const retired = k => RETIRE_ORDER.indexOf(k) >= 0 && RETIRE_ORDER.indexOf(k) < S.bossKills;
 function pickType() {
   const t = S.t, opts = [];
   for (const k in ETYPES) {
-    const d = ETYPES[k]; if (d.boss || t < d.from) continue;
+    const d = ETYPES[k]; if (d.boss || t < d.from || retired(k)) continue;
     let w = d.tier === 1 ? (t < 240 ? 10 : 5) : Math.min(8, 2 + (t - d.from) / 30);
     if (k === 'ransom') w *= .4; // the tank stays rare
     opts.push([k, w]);
   }
   let r = Math.random() * opts.reduce((a, o) => a + o[1], 0);
   for (const [k, w] of opts) if ((r -= w) < 0) return k;
-  return 'gusano';
+  return 'keylogger';
 }
 function burst(x, y, cols, n = 10, spd = 70) {
   for (let i = 0; i < n; i++) {
@@ -960,6 +963,8 @@ function killEnemy(e) {
   sfx('kill');
   if (e.boss) {
     S.boss = null; S.shake = 10; toast('¡' + ETYPES[e.type].name + ' eliminado!');
+    const gone = RETIRE_ORDER[S.bossKills]; S.bossKills++;
+    if (gone) setTimeout(() => toast('Ya no saldrán más ' + ETYPES[gone].name.toLowerCase() + 's'), 2000);
     for (let i = 0; i < 14; i++) S.gems.push({x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 5, big: true, age: 0});
     S.pickups.push({x: e.x, y: e.y, z: 0, age: 0});
   } else {
@@ -1077,7 +1082,7 @@ function update(dt) {
   S.waveT -= dt;
   if (S.waveT <= 0) {
     S.waveT = 80; toast('¡Oleada de virus!');
-    const n = 12 + Math.floor(S.t / 22), type = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano';
+    const n = 12 + Math.floor(S.t / 22), type0 = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano', type = retired(type0) ? pickType() : type0;
     for (let i = 0; i < n; i++) spawnEnemy(type, i / n * Math.PI * 2, spawnR() - 20);
   }
   S.planeT -= dt; if (S.planeT <= 0) { S.planeT = rand(32, 50); spawnPlane(); }
