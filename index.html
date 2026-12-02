@@ -707,9 +707,9 @@ const ETYPES = {
   spyware:   {name:'Spyware',    tier:2, from:120, hp:22,  spd:56, r:6,  score:20,  xp:3, desc:'te espía sin que lo sepas'},
   keylogger: {name:'Keylogger',  tier:2, from:180, hp:40,  spd:42, r:6,  score:35,  xp:6, desc:'apunta todo lo que tecleas'},
   ransom:    {name:'Ransomware', tier:2, from:240, hp:120, spd:28, r:8,  score:90,  xp:14, desc:'bloquea tus archivos y pide dinero'},
-  dron:      {name:'Dron',        tier:1, from:1e9, hp:10,  spd:78, r:4,  score:6,   xp:1, desc:'lo lanza el Botnet'}, // only spawned by the Botnet
+  dron:      {name:'Dron',        tier:1, from:1e9, hp:8,   spd:62, r:4,  score:6,   xp:1, desc:'lo lanza el Botnet'}, // only spawned by the Botnet
   rootkit:   {name:'Rootkit',    tier:3, hp:800, spd:32, r:15, score:1500, xp:0, boss:true, desc:'se esconde dentro del sistema'},
-  botnet:    {name:'Botnet',     tier:3, hp:1500, spd:0,  r:16, score:2000, xp:0, boss:true, desc:'controla muchos PCs a la vez'},
+  botnet:    {name:'Botnet',     tier:3, hp:1100, spd:0,  r:16, score:2000, xp:0, boss:true, desc:'controla muchos PCs a la vez'},
   hacker:    {name:'Hacker',     tier:3, hp:2200, spd:34, r:15, score:3000, xp:0, boss:true, desc:'entra en sistemas ajenos sin permiso'},
   zeroday:   {name:'Zero-day',   tier:3, hp:1800, spd:30, r:15, score:2500, xp:0, boss:true, desc:'ataca un fallo que nadie conoce aún'},
 };
@@ -890,7 +890,7 @@ function newGame() {
 }
 newGame(); S.mode = 'menu';
 
-const fireDelay = () => .28 * Math.pow(.847, S.st.cpu);
+const fireDelay = () => .29 * Math.pow(.847, S.st.cpu);
 const damage = () => 10 * (1 + .25 * S.st.gpu);
 const shots = () => 1 + Math.floor(S.st.gpu / 2);
 const speed = () => 82 * (1 + .1 * S.st.psu);
@@ -914,7 +914,7 @@ const finalScore = () => S.pts + Math.floor(S.t) * 2;
 let eid = 0;
 function spawnEnemy(type, ang, dist) {
   const d = ETYPES[type], a = ang ?? Math.random() * Math.PI * 2, r = dist ?? rand(spawnR(), spawnR() + 40);
-  const mul = d.boss ? 1 + S.level * .1 : 1 + S.t / 220;
+  const mul = d.boss ? 1 + S.level * .1 : 1 + S.t / 170;
   const e = {id: eid++, type, x: S.p.x + Math.cos(a) * r, y: S.p.y + Math.sin(a) * r, hp: d.hp * mul, max: d.hp * mul, r: d.r, spd: d.spd * (d.boss ? 1 : rand(.9, 1.1) * Math.min(1, .7 + S.t / 400)), flash: 0, shootT: 2.5, boss: !!d.boss};
   S.enemies.push(e);
   if (!S.seen[type]) { S.seen[type] = true; if (!d.boss) toast('Nuevo virus: ' + d.name + ', ' + d.desc); }
@@ -1035,7 +1035,7 @@ function spawnPlane() {
 }
 function gainXp(v) {
   S.xp += v;
-  while (S.xp >= S.xpNext) { S.xp -= S.xpNext; S.level++; S.pending++; S.xpNext = Math.floor(5 + S.level * 3 + S.level * S.level * .2); }
+  while (S.xp >= S.xpNext) { S.xp -= S.xpNext; S.level++; S.pending++; S.xpNext = Math.floor(5 + S.level * 3.5 + S.level * S.level * .25); }
   if (S.pending > 0 && S.mode === 'play') openQuestion();
 }
 
@@ -1056,11 +1056,6 @@ function update(dt) {
     // always auto-fire. PC: gun follows the cursor. Touch: aims where you walk.
     if (ctrl === 'mouse' && mouse.seen) p.aim = Math.atan2(S.cam.y + mouse.y - (p.y - 3), S.cam.x + mouse.x - p.x);
     else if (aimJoy && Math.hypot(aimJoy.vx, aimJoy.vy) > .2) p.aim = Math.atan2(aimJoy.vy, aimJoy.vx);
-    else if (ctrl === 'touch' && S.enemies.length) { // right thumb free: aim at the closest virus
-      let best = null, bd = 230 * 230;
-      for (const e of S.enemies) { const dx = e.x - p.x, dy = e.y - (p.y - 3), dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = e; } }
-      if (best) p.aim = Math.atan2(best.y - (p.y - 3), best.x - p.x); else if (p.moving) p.aim = Math.atan2(iy, ix);
-    }
     else if (p.moving) p.aim = Math.atan2(iy, ix);
     p.cd -= dt; if (p.cd <= 0) { fire(); p.cd = fireDelay(); p.burstN = S.st.raf; p.burstT = .07; }
     if (p.burstN > 0 && (p.burstT -= dt) <= 0) { fire(); p.burstN--; p.burstT = .07; } // burst: quick extra shots
@@ -1081,16 +1076,16 @@ function update(dt) {
   // spawning (nothing else spawns during a boss fight)
   if (S.arena) { S.spawnT = 1; S.waveT = Math.max(S.waveT, 20); S.planeT = Math.max(S.planeT, 10); }
   S.spawnT -= dt;
-  if (S.spawnT <= 0 && S.enemies.length < 110) {
-    S.spawnT = Math.max(.55, 1.9 - S.t * .004) * (S.enemies.some(e => e.boss) ? 2.2 : 1); // gentler first minutes, same pressure later; fewer minions during a boss
-    const n = 1 + Math.floor(S.t / 150);
+  if (S.spawnT <= 0 && S.enemies.length < 140) {
+    S.spawnT = Math.max(.45, 1.8 - S.t * .005) * (S.enemies.some(e => e.boss) ? 2.2 : 1); // gentler first minutes, same pressure later; fewer minions during a boss
+    const n = 1 + Math.floor(S.t / 120);
     for (let i = 0; i < n; i++) spawnEnemy(pickType());
   }
   S.waveT -= dt;
   if (S.waveT <= 0 && S.enemies.some(e => e.boss)) S.waveT = 10; // no swarm waves while a boss is alive
   if (S.waveT <= 0) {
-    S.waveT = 100; toast('¡Oleada de virus!');
-    const n = 10 + Math.floor(S.t / 40), type = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano';
+    S.waveT = 90; toast('¡Oleada de virus!');
+    const n = 11 + Math.floor(S.t / 35), type = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano';
     for (let i = 0; i < n; i++) spawnEnemy(type, i / n * Math.PI * 2, spawnR() - 20);
   }
   S.planeT -= dt; if (S.planeT <= 0) { S.planeT = rand(32, 50); spawnPlane(); }
@@ -1117,9 +1112,9 @@ function update(dt) {
         e.shootT = 3; e.atkT = .4; const n = 9, off = Math.random();
         for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: 4}); }
       } else if (e.type === 'botnet' && e.shootT <= 0) { // calls its zombie PCs
-        e.shootT = 2.6; e.atkT = .5; // fixed base: launches mini drones
+        e.shootT = 3.4; e.atkT = .5; // fixed base: launches mini drones
         const alive = E.filter(o => o.type === 'dron' && o.hp > 0).length;
-        if (alive < 14) for (let i = 0; i < 3; i++) { const m = spawnEnemy('dron'); m.x = e.x + rand(-24, 24); m.y = e.y + rand(-24, 24); }
+        if (alive < 7) for (let i = 0; i < 2; i++) { const m = spawnEnemy('dron'); m.x = e.x + rand(-24, 24); m.y = e.y + rand(-24, 24); }
         S.rings.push({x: e.x, y: e.y, r: 8, life: .3, max: .3, grow: 90, col: '#3ff0e0'});
       } else if (e.type === 'hacker' && e.shootT <= 0) { // green laser: 3 fast shots in a line
         e.shootT = 1.4; e.atkT = .4; const a = Math.atan2(dy, dx);
