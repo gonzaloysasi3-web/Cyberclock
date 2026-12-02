@@ -1,0 +1,1685 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overclock</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#03060d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{ color-scheme:dark;
+  --ink:#e8f4ff; --ink2:#a9c1dc; --dim:#7f97b8;
+  --red:#c8281e; --red2:#7a1410; --org:#f07a1e; --yel:#ffd23c;
+  --cy:#3ff0e0; --grn:#5fd13a;
+  --panel:#0c1526; --panel2:#13213a; --line:#1f4466; --acc:#2fd8e8;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#03060d;overflow:hidden}
+body{display:grid;place-items:center;font-family:'VT323',ui-monospace,monospace;color:var(--ink);-webkit-font-smoothing:none}
+::selection{background:var(--cy);color:#050a16}
+#stage{--u:2px;position:relative;width:calc(var(--u)*480);height:calc(var(--u)*270);font-size:calc(var(--u)*9);line-height:1.15;user-select:none}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 calc(var(--u)*1),transparent calc(var(--u)*1) calc(var(--u)*2))}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;
+  cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' shape-rendering='crispEdges'%3E%3Cpath fill='%23050a16' d='M8 0h3v7H8zM8 12h3v7H8zM0 8h7v3H0zM12 8h7v3h-7zM8 8h3v3H8z'/%3E%3Cpath fill='%233ff0e0' d='M9 1h1v5H9zM9 13h1v5H9zM1 9h5v1H1zM13 9h5v1h-5z'/%3E%3Cpath fill='%23ffffff' d='M9 9h1v1H9z'/%3E%3C/svg%3E") 9 9,crosshair}
+.px{image-rendering:pixelated;display:block}
+
+/* ---------- HUD ---------- */
+#hud{position:absolute;inset:0;pointer-events:none}
+.hp{position:absolute;background:rgba(9,16,30,.88);padding:calc(var(--u)*3) calc(var(--u)*5);
+  border-top:calc(var(--u)*1) solid var(--red);
+  clip-path:polygon(calc(var(--u)*3) 0,calc(100% - var(--u)*3) 0,100% calc(var(--u)*3),100% calc(100% - var(--u)*3),calc(100% - var(--u)*3) 100%,calc(var(--u)*3) 100%,0 calc(100% - var(--u)*3),0 calc(var(--u)*3))}
+.tl{left:calc(var(--u)*6);top:calc(var(--u)*6);display:flex;gap:calc(var(--u)*4);align-items:center}
+#hearts{display:flex;gap:calc(var(--u)*1)}
+.shield{display:flex;align-items:center;gap:calc(var(--u)*2);font-family:Silkscreen;font-size:calc(var(--u)*5);color:var(--cy)}
+.shield[hidden]{display:none}
+.shield.off{color:var(--dim)}
+.tc{left:50%;top:calc(var(--u)*6);transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--u)*5);width:calc(var(--u)*150)}
+.lv{font-family:Silkscreen;font-size:calc(var(--u)*6);color:var(--yel);white-space:nowrap}
+.bar{flex:1;height:calc(var(--u)*4);background:#070d18;box-shadow:inset 0 0 0 calc(var(--u)*1) #1f3a5c;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--cy);transform-origin:left;transform:scaleX(0);box-shadow:inset 0 calc(var(--u)*-1) 0 #127a74;transition:transform 160ms var(--ease-out)}
+.tr{right:calc(var(--u)*6);top:calc(var(--u)*6);text-align:right}
+.lbl{font-family:Silkscreen;font-size:calc(var(--u)*4.5);color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
+.score{display:block;font-size:calc(var(--u)*13);line-height:.9;color:var(--ink);font-variant-numeric:tabular-nums}
+.time{font-size:calc(var(--u)*7);color:var(--ink2)}
+.bl{left:calc(var(--u)*6);bottom:calc(var(--u)*6)}
+.bl b{font-family:Silkscreen;font-weight:400;font-size:calc(var(--u)*6);color:var(--org);display:block}
+.br{right:calc(var(--u)*6);bottom:calc(var(--u)*6);display:flex;gap:calc(var(--u)*4)}
+.st{display:flex;align-items:center;gap:calc(var(--u)*1.5);font-family:Silkscreen;font-size:calc(var(--u)*5);color:var(--ink2)}
+.st.zero{opacity:.35}
+#boss{position:absolute;left:50%;top:calc(var(--u)*24);transform:translateX(-50%);width:calc(var(--u)*200);text-align:center}
+#boss[hidden]{display:none}
+#boss span{font-family:Silkscreen;font-size:calc(var(--u)*6);color:var(--red);text-shadow:0 var(--u) 0 #000}
+#boss .bar{height:calc(var(--u)*4);margin-top:calc(var(--u)*1)}
+#boss .bar i{background:var(--red);box-shadow:inset 0 calc(var(--u)*-1) 0 var(--red2)}
+#toast{position:absolute;left:50%;top:calc(var(--u)*46);transform:translate(-50%,calc(var(--u)*-4));opacity:0;
+  font-family:Silkscreen;font-size:calc(var(--u)*9);color:var(--yel);white-space:nowrap;
+  text-shadow:0 var(--u) 0 var(--red2),0 calc(var(--u)*2) 0 #000;transition:opacity 180ms var(--ease-out),transform 180ms var(--ease-out)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- screens ---------- */
+.screen{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,8,18,.72)}
+.screen[hidden]{display:none}
+#menu{background:radial-gradient(ellipse at 50% 45%,rgba(4,8,18,.2),rgba(4,8,18,.85))}
+.panel{position:relative;background:var(--panel);padding:calc(var(--u)*10) calc(var(--u)*14) calc(var(--u)*12);
+  border-top:calc(var(--u)*2) solid var(--red);box-shadow:inset 0 0 0 calc(var(--u)*1) #1f3a5c;
+  clip-path:polygon(calc(var(--u)*5) 0,calc(100% - var(--u)*5) 0,100% calc(var(--u)*5),100% calc(100% - var(--u)*5),calc(100% - var(--u)*5) 100%,calc(var(--u)*5) 100%,0 calc(100% - var(--u)*5),0 calc(var(--u)*5));
+  animation:pop 200ms var(--ease-out)}
+@keyframes pop{from{opacity:0;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){.panel,.card{animation:fade 160ms ease}@keyframes fade{from{opacity:0}}}
+h1,h2{font-family:Silkscreen;font-weight:700;margin:0;text-wrap:balance;text-transform:uppercase}
+h2{font-size:calc(var(--u)*12);color:var(--yel);text-shadow:0 var(--u) 0 var(--red2),0 calc(var(--u)*2) 0 #000;line-height:1}
+.logo{font-size:calc(var(--u)*27);line-height:.9;color:var(--org);letter-spacing:-.02em;
+  text-shadow:0 var(--u) 0 var(--red),0 calc(var(--u)*2) 0 var(--red),0 calc(var(--u)*3) 0 var(--red2),0 calc(var(--u)*4) 0 var(--red2),0 calc(var(--u)*5) 0 #000}
+.menu{width:calc(var(--u)*270);text-align:center}
+.tag{color:var(--ink2);margin:calc(var(--u)*8) 0 calc(var(--u)*10);text-wrap:pretty}
+.sub{color:var(--ink2);margin:calc(var(--u)*3) 0 0}
+.row{display:flex;gap:calc(var(--u)*5);justify-content:center;flex-wrap:wrap}
+.btn{font-family:Silkscreen;font-size:calc(var(--u)*6.5);text-transform:uppercase;color:var(--ink);background:#16263f;border:0;
+  padding:calc(var(--u)*4) calc(var(--u)*9) calc(var(--u)*5);cursor:pointer;box-shadow:inset 0 calc(var(--u)*-2) 0 #0a1322,inset 0 var(--u) 0 #2a4a70;
+  transition:transform 120ms var(--ease-out),background-color 120ms ease}
+.btn.primary{background:var(--red);box-shadow:inset 0 calc(var(--u)*-2) 0 var(--red2),inset 0 var(--u) 0 #ec5a40}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:#1f3557}.btn.primary:hover{background:#a8201a}}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+:focus-visible{outline:var(--u) solid var(--cy);outline-offset:var(--u)}
+.kbd{display:inline-block;font-family:Silkscreen;font-size:calc(var(--u)*5);line-height:1;color:var(--yel);background:#070d18;
+  padding:calc(var(--u)*1.5) calc(var(--u)*2.5);box-shadow:inset 0 0 0 calc(var(--u)*.5) #2a5878;vertical-align:middle}
+.keys{list-style:none;padding:0;margin:calc(var(--u)*12) 0 0;display:flex;flex-direction:column;gap:calc(var(--u)*4);align-items:center;color:var(--dim)}
+.keys li{display:flex;gap:calc(var(--u)*3);align-items:center;white-space:nowrap}
+
+/* question */
+.q{width:calc(var(--u)*330)}
+.qhead{display:flex;gap:calc(var(--u)*8);align-items:center}
+.qtext{font-size:calc(var(--u)*11);margin:calc(var(--u)*10) 0 calc(var(--u)*8);text-wrap:pretty;line-height:1.2}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*4)}
+.opt{display:flex;gap:calc(var(--u)*4);align-items:flex-start;text-align:left;font-family:'VT323',monospace;font-size:calc(var(--u)*8.5);line-height:1.15;color:var(--ink);
+  background:var(--panel2);border:0;padding:calc(var(--u)*4) calc(var(--u)*5);cursor:pointer;box-shadow:inset 0 0 0 calc(var(--u)*.5) #24405f;
+  transition:transform 120ms var(--ease-out),background-color 120ms ease}
+@media (hover:hover) and (pointer:fine){.opt:not(:disabled):hover{background:#1c3152}}
+.opt:active{transform:scale(.98)}
+.opt:disabled{cursor:default}
+.opt.ok{background:#173a14;box-shadow:inset 0 0 0 var(--u) var(--grn)}
+.opt.bad{background:#4a0f0a;box-shadow:inset 0 0 0 var(--u) var(--red)}
+.opt.fade{opacity:.4}
+.feed{margin-top:calc(var(--u)*8);display:flex;gap:calc(var(--u)*8);align-items:flex-end;justify-content:space-between}
+.feed[hidden]{display:none}
+.verdict{font-family:Silkscreen;font-size:calc(var(--u)*7);margin:0 0 calc(var(--u)*2)}
+.verdict.ok{color:var(--grn)} .verdict.bad{color:var(--red)}
+.explain{margin:0;color:var(--ink2);text-wrap:pretty;max-width:60ch}
+
+/* upgrades */
+.up{width:calc(var(--u)*380);text-align:center}
+.cards{display:flex;gap:calc(var(--u)*6);justify-content:center;margin-top:calc(var(--u)*10)}
+.card{flex:0 1 calc(var(--u)*118);display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*3);text-align:center;
+  font-family:'VT323',monospace;color:var(--ink);background:var(--panel2);border:0;cursor:pointer;
+  padding:calc(var(--u)*8) calc(var(--u)*6) calc(var(--u)*7);box-shadow:inset 0 0 0 calc(var(--u)*.5) #24405f,inset 0 calc(var(--u)*-2) 0 #070d18;
+  animation:pop 220ms var(--ease-out) both;transition:transform 140ms var(--ease-out),background-color 120ms ease}
+.card:nth-child(2){animation-delay:40ms}.card:nth-child(3){animation-delay:80ms}
+@media (hover:hover) and (pointer:fine){.card:hover{background:#1c3152;transform:translateY(calc(var(--u)*-2))}}
+.card:active{transform:scale(.97)}
+.card .nm{font-family:Silkscreen;font-size:calc(var(--u)*6.5);color:var(--yel);text-transform:uppercase;line-height:1}
+.card .lvl{font-family:Silkscreen;font-size:calc(var(--u)*4.5);color:var(--dim)}
+.card .eff{font-size:calc(var(--u)*8.5);line-height:1;color:var(--cy)}
+.card .tip{font-size:calc(var(--u)*7);line-height:1.2;color:var(--ink2);text-wrap:pretty}
+.card .kbd{margin-top:auto}
+
+/* game over / ranking */
+.over{width:calc(var(--u)*300);text-align:center}
+.dead{font-size:calc(var(--u)*20);color:var(--red);text-shadow:0 var(--u) 0 var(--red2),0 calc(var(--u)*2) 0 #000}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:calc(var(--u)*3);margin:calc(var(--u)*10) 0}
+.stats div{background:var(--panel2);padding:calc(var(--u)*4) calc(var(--u)*2)}
+.stats dt{font-family:Silkscreen;font-size:calc(var(--u)*4.2);color:var(--dim);text-transform:uppercase}
+.stats dd{margin:calc(var(--u)*1) 0 0;font-size:calc(var(--u)*11);line-height:1;font-variant-numeric:tabular-nums}
+.stats .big dd{color:var(--yel)}
+form{display:flex;gap:calc(var(--u)*4);justify-content:center;align-items:stretch;margin:0}
+input{font-family:'VT323',monospace;font-size:calc(var(--u)*9);color:var(--ink);background:#070d18;border:0;
+  box-shadow:inset 0 0 0 calc(var(--u)*.5) #2a5878;padding:calc(var(--u)*2) calc(var(--u)*4);caret-color:var(--cy);min-width:0}
+input::placeholder{color:#7f97b8}
+.share{margin-top:calc(var(--u)*7)}
+.share[hidden]{display:none}
+.share p{margin:0 0 calc(var(--u)*3);color:var(--ink2)}
+.code{display:flex;gap:calc(var(--u)*3);justify-content:center}
+.code code{font-family:'VT323',monospace;font-size:calc(var(--u)*7);background:#070d18;color:var(--cy);padding:calc(var(--u)*2) calc(var(--u)*4);
+  max-width:calc(var(--u)*200);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:all;box-shadow:inset 0 0 0 calc(var(--u)*.5) #127a74}
+.over .row{margin-top:calc(var(--u)*9)}
+.rank{width:calc(var(--u)*320)}
+.rank h2{text-align:center}
+.rank .sub{text-align:center}
+.tbl{margin:calc(var(--u)*8) 0;max-height:calc(var(--u)*120);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--acc) #070d18}
+table{width:100%;border-collapse:collapse;font-size:calc(var(--u)*8.5);font-variant-numeric:tabular-nums}
+th{font-family:Silkscreen;font-weight:400;font-size:calc(var(--u)*4.5);color:var(--dim);text-align:left;padding:0 calc(var(--u)*3) calc(var(--u)*2);text-transform:uppercase}
+td{padding:calc(var(--u)*1.5) calc(var(--u)*3);border-top:calc(var(--u)*.5) solid #16263f}
+td.n{color:var(--dim);width:2em} td.s{color:var(--yel);text-align:right} th.s{text-align:right}
+tr.me td{background:#123048} tr.me td.nm::after{content:" ◂";color:var(--cy)}
+.tag2{font-family:Silkscreen;font-size:calc(var(--u)*4);color:var(--cy);margin-left:calc(var(--u)*2)}
+.empty{color:var(--dim);text-align:center;padding:calc(var(--u)*10) 0}
+.msg{min-height:1.2em;margin:calc(var(--u)*3) 0 0;text-align:center;color:var(--ink2)}
+.msg.bad{color:var(--red)} .msg.ok{color:var(--grn)}
+.rank .row{margin-top:calc(var(--u)*6)}
+#addForm input{flex:1}
+.pause{text-align:center;width:calc(var(--u)*200)}
+[hidden]{display:none!important}
+html,body{overscroll-behavior:none}
+canvas{touch-action:none;-webkit-touch-callout:none}
+.pbtn{pointer-events:auto;display:flex;gap:calc(var(--u)*2);align-items:center;justify-content:center;width:calc(var(--u)*13);height:calc(var(--u)*13);
+  margin:calc(var(--u)*-1) 0;padding:0;border:0;background:#16263f;cursor:pointer;box-shadow:inset 0 calc(var(--u)*-1) 0 #0a1322;-webkit-tap-highlight-color:transparent;
+  transition:transform 120ms var(--ease-out)}
+.pbtn:active{transform:scale(.92)}
+.pbtn i{display:block;width:calc(var(--u)*2);height:calc(var(--u)*6);background:var(--ink)}
+.btn,.opt,.card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#rotate{display:none}
+@media (orientation:portrait) and (pointer:coarse){
+  #rotate{display:grid;position:fixed;inset:0;z-index:5;place-items:center;align-content:center;text-align:center;padding:24px;background:#050a16;
+    font-family:Silkscreen,monospace;font-size:18px;color:var(--yel);line-height:1.4}
+  #rotate span{display:block;font-family:'VT323',monospace;font-size:22px;color:var(--ink2);margin-top:8px}
+}
+.pause .row{margin-top:calc(var(--u)*10)}
+
+/* ---------- cyber skin (from the interface mockup) ---------- */
+.hp{border-top:0;box-shadow:inset 0 0 0 calc(var(--u)*.5) #2a8fb0,inset 0 0 calc(var(--u)*6) rgba(47,216,232,.12)}
+.lv{color:var(--ink)} .lv b{color:var(--cy)}
+.bar{box-shadow:inset 0 0 0 calc(var(--u)*.5) #1f5f80}
+.bl{display:flex;gap:calc(var(--u)*4);align-items:center}
+.bl b{color:var(--cy)}
+.tr .time{display:block;margin-top:calc(var(--u)*1)}
+.bc{left:50%;bottom:calc(var(--u)*6);transform:translateX(-50%);display:flex;gap:calc(var(--u)*3);padding:calc(var(--u)*3) calc(var(--u)*4)}
+.slot{position:relative;width:calc(var(--u)*20);height:calc(var(--u)*22);display:grid;place-items:center;align-content:start;padding-top:calc(var(--u)*2);
+  background:#0a1426;box-shadow:inset 0 0 0 calc(var(--u)*.5) #24506e}
+.slot.on{box-shadow:inset 0 0 0 calc(var(--u)*.5) var(--acc),0 0 calc(var(--u)*4) rgba(47,216,232,.25)}
+.slot.off .px{opacity:.25;filter:grayscale(1)}
+.slot .lock{position:absolute;left:50%;top:calc(var(--u)*5);transform:translateX(-50%)}
+.slot:not(.off) .lock{display:none}
+.pips{display:flex;gap:calc(var(--u)*.5);margin-top:calc(var(--u)*2)}
+.pips i{width:calc(var(--u)*2.5);height:calc(var(--u)*1.5);background:#1c2c44}
+.pips i.f{background:var(--yel)}
+.panel{border-top:0;box-shadow:inset 0 0 0 calc(var(--u)*.5) var(--acc),inset 0 0 calc(var(--u)*14) rgba(47,216,232,.10)}
+h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
+.logo{color:var(--cy);text-shadow:0 var(--u) 0 #1a8fb0,0 calc(var(--u)*2) 0 #1a8fb0,0 calc(var(--u)*3) 0 #0d5f80,0 calc(var(--u)*4) 0 #0d5f80,0 calc(var(--u)*5) 0 #000}
+.btn.primary{background:#1fb5c4;color:#04101c;box-shadow:inset 0 calc(var(--u)*-2) 0 #0d6f7a,inset 0 var(--u) 0 #7ff6ff}
+@media (hover:hover) and (pointer:fine){.btn.primary:hover{background:#2fcad8}}
+.kbd{color:var(--cy)}
+.card .nm{color:var(--ink)}
+#toast{color:var(--cy);text-shadow:0 var(--u) 0 #0b1830,0 calc(var(--u)*2) 0 #000}
+</style>
+</head>
+<body>
+<div id="rotate">Gira el móvil<span>Overclock se juega en horizontal.</span></div>
+<div id="stage">
+  <canvas id="game" width="480" height="270"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hp tl"><button class="pbtn" data-act="pausebtn" aria-label="Pausa"><i></i><i></i></button><div id="hearts"></div><div id="shield" class="shield" hidden></div></div>
+    <div class="hp tc"><span class="lv">NV. <b id="lv">1</b></span><div class="bar"><i id="xp"></i></div></div>
+    <div class="hp tr"><span class="lbl">Puntos</span><b id="score" class="score">0</b><span id="time" class="time">0:00</span></div>
+    <div class="hp bl"><span id="zoneIco"></span><div><span class="lbl">Zona <span id="zoneN">1</span></span><b id="zone"></b></div></div>
+    <div class="hp bc" id="weapBar"></div>
+    <div class="hp br" id="statsBar"></div>
+    <div id="boss" hidden><span id="bossName">Rootkit</span><div class="bar"><i id="bossHp"></i></div></div>
+    <div id="toast"></div>
+  </div>
+
+  <section class="screen" id="menu">
+    <div class="panel menu">
+      <h1 class="logo">Overclock</h1>
+      <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
+      <div class="row">
+        <button class="btn primary" data-act="play">Jugar</button>
+        <button class="btn" data-act="rank">Ranking</button>
+      </div>
+      <ul class="keys">
+        <li>PC: <span class="kbd">WASD</span> moverte · <span class="kbd">Ratón</span> apuntar · disparas solo</li>
+        <li>Móvil: <span class="kbd">Arrastra</span> moverte · disparas solo</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="screen" id="question" hidden>
+    <div class="panel q">
+      <div class="qhead"><span id="qIcon"></span>
+        <div><h2>Nivel <span id="qLv"></span></h2><p class="sub">Acierta y elegirás entre 3 mejoras · <b id="qComp"></b></p></div>
+      </div>
+      <p id="qText" class="qtext"></p>
+      <div id="qOpts" class="opts"></div>
+      <div id="qFeed" class="feed" hidden>
+        <div><p id="qVerdict" class="verdict"></p><p id="qExplain" class="explain"></p></div>
+        <button class="btn primary" data-act="qnext">Continuar <span class="kbd">Enter</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="upgrade" hidden>
+    <div class="panel up">
+      <h2 id="upTitle">Elige una mejora</h2>
+      <p class="sub" id="upSub"></p>
+      <div id="cards" class="cards"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="pause" hidden>
+    <div class="panel pause">
+      <h2>Pausa</h2>
+      <div class="row">
+        <button class="btn primary" data-act="resume">Seguir</button>
+        <button class="btn" data-act="quit">Salir al menú</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="over" hidden>
+    <div class="panel over">
+      <h2 class="dead">Sistema caído</h2>
+      <dl class="stats">
+        <div class="big"><dt>Puntos</dt><dd id="oScore"></dd></div>
+        <div><dt>Nivel</dt><dd id="oLv"></dd></div>
+        <div><dt>Tiempo</dt><dd id="oTime"></dd></div>
+        <div><dt>Virus</dt><dd id="oKills"></dd></div>
+        <div><dt>Aciertos</dt><dd id="oQ"></dd></div>
+      </dl>
+      <form id="saveForm">
+        <input id="name" maxlength="12" placeholder="Tu nombre" autocomplete="off" aria-label="Tu nombre">
+        <button class="btn primary" id="saveBtn">Guardar en el ranking</button>
+      </form>
+      <p id="saveMsg" class="msg"></p>
+      <div class="share" id="shareBox" hidden>
+        <p>Pasa este código a tus amigos para que lo añadan a su ranking:</p>
+        <div class="code"><code id="code"></code><button class="btn" data-act="copy" id="copyBtn">Copiar</button></div>
+      </div>
+      <div class="row">
+        <button class="btn" data-act="play">Jugar otra vez</button>
+        <button class="btn" data-act="rank">Ranking</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="rank" hidden>
+    <div class="panel rank">
+      <h2 id="rankTitle">Ranking de amigos</h2>
+      <p class="sub" id="rankSub">Guarda tu partida y comparte el código. Pega aquí los códigos de tus amigos.</p>
+      <div class="tbl" id="rankTbl"></div>
+      <form id="addForm">
+        <input id="friendCode" placeholder="Código de un amigo (OVC-…)" autocomplete="off" aria-label="Código de un amigo">
+        <button class="btn">Añadir</button>
+      </form>
+      <p id="addMsg" class="msg"></p>
+      <div class="row"><button class="btn primary" data-act="back">Volver</button></div>
+    </div>
+  </section>
+</div>
+
+<script src="art.js"></script>
+<script type="module">
+'use strict';
+// Sprites drawn by the user (tools/extract_art.py -> art.js). Anything missing falls back to the built-in pixel art.
+const IMG = {};
+await Promise.all(Object.entries(window.ART || {}).map(([k, src]) => new Promise(done => {
+  const im = new Image();
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); IMG[k] = c; done(); };
+  im.onerror = done; im.src = src;
+})));
+const W = 480, H = 270, T = 16;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('game'), cx = cv.getContext('2d');
+cx.imageSmoothingEnabled = false;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* =========================================================
+   PIXEL ART — sprites written as text, outline added automatically
+   ========================================================= */
+const PAL = {k:'#120806',w:'#f4ecd8',y:'#ffd23c',o:'#f07a1e',r:'#c8281e',R:'#7a1410',g:'#6b7480',G:'#2e333b',
+  l:'#b9c3cc',c:'#3ff0e0',C:'#127a74',e:'#5fd13a',E:'#2a6b1c',p:'#a64be0',P:'#4f1a7a',b:'#8a5a2b',B:'#4a2c14',d:'#1a1214'};
+
+function makeSprite(rows, over = {}) {
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const c = document.createElement('canvas'); c.width = w + 2; c.height = h + 2;
+  const g = c.getContext('2d'), pal = Object.assign({}, PAL, over);
+  g.fillStyle = pal.k;
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.') { g.fillRect(x, y + 1, 3, 1); g.fillRect(x + 1, y, 1, 3); } });
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const ch = r[x]; if (ch !== '.') { g.fillStyle = pal[ch] || '#f0f'; g.fillRect(x + 1, y + 1, 1, 1); } } });
+  return c;
+}
+function silhouette(src, col = '#fff') {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+
+const PLAYER_TOP = [
+  'gggggggggggg',
+  'gccccccccccg',
+  'gcCCccccCCcg',
+  'gcCCccccCCcg',
+  'gccccccccccg',
+  'gccCCCCCCccg',
+  'gggggggggggg',
+  '....GGGG....',
+  'llggggggggll',
+  'lggggyyggggl',
+  'lggggggggggl',
+  '.gggggggggg.',
+];
+const LEGS_A = ['..GG....GG..', '..GG....GG..'];
+const LEGS_B = ['...GG..GG...', '...GG..GG...'];
+const HURT = {c:'#ff4a3a', C:'#5a0c08'};
+
+const LOCK = [
+  '....llllll....',
+  '...l......l...',
+  '...l......l...',
+  '..aaaaaaaaaa..',
+  '.aaaaaaaaaaaa.',
+  '.aawwwaawwwaa.',
+  '.aawkwaawkwaa.',
+  '.aawwwaawwwaa.',
+  '.aaaaakkaaaaa.',
+  '.aAaAaAaAaAaa.',
+  '.aaaaaaaaaaaa.',
+  '..aaaaaaaaaa..',
+];
+
+// Each virus has its own silhouette, not just its own colour.
+const WORM = [
+  '.........aaa.',
+  '........awwwa',
+  '..aa....awkwa',
+  '.aAAa..aawwwa',
+  'aAaaAaaAaaaa.',
+  'aaaaaaAaaaa..',
+  '.aAAa.aAAa...',
+  '..aa...aa....',
+];
+const HORSE = [
+  '........aa..',
+  '.......aaaa.',
+  '.......awaaa',
+  '.......aaaAA',
+  '......aaa...',
+  '.aaaaaaaa...',
+  'aaAAaaAAa...',
+  '.aaaaaaaa...',
+  '.aa....aa...',
+  'AAAAAAAAAA..',
+  '.kk....kk...',
+];
+const SPYEYE = [
+  'a..........a',
+  '.a..aaaa..a.',
+  '..aaaaaaaa..',
+  'aaawwwwwwaaa',
+  '..awykkywa..',
+  'aaawwwwwwaaa',
+  '..aaaaaaaa..',
+  '.a..aaaa..a.',
+  'a..........a',
+];
+const SKULL = [
+  'a............a',
+  'aa..........aa',
+  '.aa.aaaaaa.aa.',
+  '..aaaaaaaaaa..',
+  '.aaaaaaaaaaaa.',
+  '.aakkkaakkkaa.',
+  '.aakwkaakwkaa.',
+  '.aakkkaakkkaa.',
+  '.aaaaakkaaaaa.',
+  '..aaaaaaaaaa..',
+  '..aAwAwAwAaa..',
+  '...aaaaaaaa...',
+  '..l.l.l.l.l...',
+];
+const POPUP = [
+  'aaaaaaaarr',
+  'aaaaaaaarr',
+  'llllllllll',
+  'lwwwwwwwwl',
+  'lwkwwwwkwl',
+  'lwwkwwkwwl',
+  'lwwwwwwwwl',
+  'lwwkkkkwwl',
+  'lwwwwwwwwl',
+  'llllllllll',
+];
+const KEYCAP = [
+  '.aaaaaaaa.',
+  'aAAAAAAAAa',
+  'aAwwAAwwAa',
+  'aAwkAAwkAa',
+  'aAAAAAAAAa',
+  'aAAyyyyAAa',
+  'aaaaaaaaaa',
+  '.a.a..a.a.',
+  'a.a....a.a',
+];
+const SERVER = [
+  '..l........l..',
+  '..l........l..',
+  '.lll......lll.',
+  '..aaaaaaaaaa..',
+  '.aAAAAAAAAAAa.',
+  '.aAyAyAyAyAAa.',
+  '.aAAAAAAAAAAa.',
+  '.aawwkaawwkaa.',
+  '.aawwkaawwkaa.',
+  '.aAAAAAAAAAAa.',
+  '.aAyAyAyAyAAa.',
+  '.aAAAAAAAAAAa.',
+  '..aaaaaaaaaa..',
+  '...kk....kk...',
+];
+const ZERO = [
+  '......aa......',
+  '.....aAAa.....',
+  '....aAAAAa....',
+  '...aAAAAAAa...',
+  '..aAAwwwwAAa..',
+  '.aAAwwkkwwAAa.',
+  'aAAAwkyykwAAAa',
+  '.aAAwwkkwwAAa.',
+  '..aAAwwwwAAa..',
+  '...aAAAAAAa...',
+  '....aAAAAa....',
+  '.....aAAa.....',
+  '......aa......',
+];
+
+const SPR = {
+  pA: makeSprite([...PLAYER_TOP, ...LEGS_A]), pB: makeSprite([...PLAYER_TOP, ...LEGS_B]),
+  pHA: makeSprite([...PLAYER_TOP, ...LEGS_A], HURT), pHB: makeSprite([...PLAYER_TOP, ...LEGS_B], HURT),
+  gusano: makeSprite(WORM, {a:PAL.e, A:PAL.E}),
+  troyano: makeSprite(HORSE, {a:PAL.r, A:PAL.R, w:'#ffd23c'}),
+  spyware: makeSprite(SPYEYE, {a:PAL.p, A:PAL.P}),
+  ransom: makeSprite(LOCK, {a:PAL.y, A:PAL.b}),
+  rootkit: makeSprite(SKULL, {a:PAL.r, A:PAL.R, l:'#f07a1e', w:'#ffd23c'}),
+  adware: makeSprite(POPUP, {a:PAL.c, l:PAL.l}),
+  keylogger: makeSprite(KEYCAP, {a:PAL.o, A:'#8a3a10'}),
+  botnet: makeSprite(SERVER, {a:PAL.C, A:'#0e1a26', y:PAL.r, l:PAL.l}),
+  zeroday: makeSprite(ZERO, {a:PAL.c, A:PAL.d}),
+  dron: makeSprite(['r...r', 'rrkrr', '.kkk.', '.r.r.'], {a:PAL.r}),
+  heart: makeSprite(['.hh...hh.', 'hwhh.hhhh', 'hwhhhhhhh', 'hhhhhhhhh', '.hhhhhhh.', '..hhhhh..', '...hhh...', '....h....'], {h:PAL.r}),
+  heartE: makeSprite(['.hh...hh.', 'hhhh.hhhh', 'hhhhhhhhh', 'hhhhhhhhh', '.hhhhhhh.', '..hhhhh..', '...hhh...', '....h....'], {h:'#3a1a14'}),
+  gem: makeSprite(['..c..', '.cwc.', 'cwccc', '.ccC.', '..C..']),
+  gemBig: makeSprite(['...y...', '..yyy..', '.yywyy.', 'yywyyyy', '.yyyyo.', '..yoo..', '...o...']),
+  crate: makeSprite(['bbbbbbbbb', 'byyyyyyyb', 'byyrryyyb', 'byrrrryyb', 'byyrryyyb', 'byyyyyyyb', 'bbbbbbbbb'], {y:'#8a5a2b', b:'#4a2c14', r:'#c8281e'}),
+  plane: makeSprite([
+    '.........gg...........',
+    '.........ggg..........',
+    '..........ggg.........',
+    'g.........gggg........',
+    'gg........gggg........',
+    'llllllllllllllllllcc..',
+    'lrrrrrrrrrrrrrrrllccc.',
+    'llllllllllllllllllcc..',
+    'gg........gggg........',
+    'g.........gggg........',
+    '..........ggg.........',
+    '.........ggg..........',
+    '.........gg...........',
+  ]),
+  shieldIco: makeSprite(['ccccccc', 'cwccccc', 'cwccccc', 'ccccccc', '.ccccc.', '..ccc..', '...c...']),
+};
+['pA','pB','pHA','pHB','gusano','adware','troyano','spyware','keylogger','ransom','rootkit','botnet','zeroday','dron'].forEach(k => SPR[k + 'W'] = silhouette(SPR[k]));
+// user art overrides
+const useArt = (key, k) => { if (IMG[k]) SPR[key] = IMG[k]; };
+useArt('pA', 'player.paso1'); useArt('pB', 'player.paso2'); useArt('pHA', 'player.herido1'); useArt('pHB', 'player.herido2');
+useArt('heart', 'heart'); useArt('gem', 'gem'); useArt('gemBig', 'gem'); useArt('crate', 'crate'); useArt('plane', 'plane'); useArt('shieldIco', 'shield');
+if (IMG.heart) SPR.heartE = silhouette(IMG.heart, '#26324a');
+SPR.gun = IMG['gun.arma'] || null;
+SPR.planeShadow = silhouette(SPR.plane, 'rgba(0,0,0,.35)');
+SPR.padlock = makeSprite(['.lll.', 'l...l', 'l...l', 'yyyyy', 'yykyy', 'yykyy', 'yyyyy']);
+// enemy animations: walk cycle, hit frame, death frames, attack frame
+const ANIM = {};
+function buildAnim() {
+  for (const k in ETYPES) {
+    const g = n => IMG[k + '.' + n];
+    if (g('idle')) {
+      const walk = ['idle', 'mov1', 'mov2', 'carga'].map(g).filter(Boolean);
+      ANIM[k] = {walk, hurt: g('herido') || silhouette(g('idle')), die: ['muerte1', 'muerte2', 'muerte3'].map(g).filter(Boolean), atk: g('ataque'), scale: 1};
+    } else ANIM[k] = {walk: [SPR[k]], hurt: SPR[k + 'W'], die: [], atk: null, scale: ETYPES[k].boss ? 2 : 1};
+  }
+}
+
+const ICON_ROWS = {
+  cpu: ['.y.y.y.y.y.', 'yGGGGGGGGGy', '.GgggggggG.', 'yGgcccccgGy', '.GgcCCCcgG.', 'yGgcCCCcgGy', '.GgcccccgG.', 'yGgggggggGy', '.GGGGGGGGG.', '.y.y.y.y.y.'],
+  gpu: ['GGGGGGGGGGGG', 'GdllddddlldG', 'GlGGlrrlGGlG', 'GlGGlrrlGGlG', 'GdllddddlldG', 'GGGGGGGGGGGG', 'yyyyyyy.....'],
+  ram: ['EEEEEEEEEEEE', 'EGGEGGEGGEGE', 'EGGEGGEGGEGE', 'EEEEEEEEEEEE', 'y.y.y.y.y.y.'],
+  dis: ['GGGGGGGGGGG', 'GccdddddccG', 'GdccdddccdG', 'GddccdccddG', 'GdddclcdddG', 'GddddlddddG', 'GdddclcdddG', 'GddccdccddG', 'GdccdddccdG', 'GccdddddccG', 'GGGGGGGGGGG'],
+  psu: ['GGGGGGGGGGG', 'GgggggggggG', 'GgdddggyggG', 'GgdldggyygG', 'GgddlgyyggG', 'GgdddgygggG', 'GgggggggggG', 'GGGGGGGGGGG'],
+  ssd: ['GGGGGGGGGGGG', 'GllllllllllG', 'GlGGGGGGGGlG', 'GlGcccccGGlG', 'GlGGGGGGGGlG', 'GllllllllllG', 'GGGGGGGGGGGG', 'yyy.........'],
+  torre: ['GGGGGGGG', 'GggggggG', 'GgllllgG', 'GggggggG', 'GgllllgG', 'GggggggG', 'GggggcgG', 'GggggggG', 'GgddddgG', 'GgddddgG', 'GggggggG', 'GGGGGGGG'],
+  placa: ['EEEEEEEEEEEE', 'EeeeeeeeeeeE', 'EeGGGeeyyyeE', 'EeGGGeeeeeeE', 'EeGGGeeGGGeE', 'EeeeeeeGGGeE', 'EeyyyyeeeeeE', 'EeyyyyeGGeeE', 'EeeeeeeeeeeE', 'EEEEEEEEEEEE'],
+  uefi: ['.y.y.y.y..', 'GGGGGGGGGG', 'GddddddddG', 'GdyydddddG', 'GddddddddG', 'GGGGGGGGGG', '.y.y.y.y..'],
+  puertos: ['GGGGGGGGGG', 'GllllllllG', 'GlddddddlG', 'GldyyyydlG', 'GlddddddlG', 'GllllllllG', 'GGGGGGGGGG'],
+  teclado: ['GGGGGGGGGGGGG', 'GlGlGlGlGlGlG', 'GGlGlGlGlGlGG', 'GlGlGlGlGlGlG', 'GGGlllllllGGG', 'GGGGGGGGGGGGG'],
+  pantalla: ['GGGGGGGGGGGG', 'GccccccccccG', 'GcwccccccccG', 'GccccccccccG', 'GccccccccccG', 'GccccccccccG', 'GGGGGGGGGGGG', '.....GG.....', '....GGGG....', '..GGGGGGGG..'],
+  raton: ['.lllll.', 'lllGlll', 'lllGlll', 'GGGGGGG', 'lllllll', 'lllllll', 'lllllll', 'lllllll', '.lllll.'],
+  ven: ['....cc...', '....ccc..', 'c...cc...', 'cc..G..cc', '.ccGGGcc.', 'cc..G..cc', '...cc...c', '..ccc....', '...cc....'],
+  av: ['.eeeeeee.', 'eEEEEEEEe', 'eEEEEEwEe', 'eEEEEwwEe', 'eEwEwwEEe', 'eEwwwEEEe', '.eEwEEEe.', '..eEEEe..', '...eee...'],
+  wifi: ['..yyyyy..', '.y.....y.', 'y..yyy..y', '..y...y..', '....y....', '...yyy...', '...yyy...'],
+  raf: ['...........', 'oyy.oyy.oyy', 'oyy.oyy.oyy', '...........', 'oyy.oyy.oyy', 'oyy.oyy.oyy', '...........'],
+  esc: ['o...o...o', '.y..y..y.', '.y.y.y.y.', '..y.y.y..', '...yyy...', '....G....', '....G....'],
+  so: ['CCCCCCCCyyrr', 'CllllllllllC', 'ClGGGGGllllC', 'CllllllllllC', 'ClGGGllllllC', 'CllllllllllC', 'ClGGGGlllllC', 'CllllllllllC', 'CCCCCCCCCCCC'],
+};
+const ICON = {};
+for (const k in ICON_ROWS) ICON[k] = IMG[k] || makeSprite(ICON_ROWS[k]);
+// Pixel image for the HTML layer, sized in game pixels × k
+function iconImg(canvas, k = 2) {
+  const img = new Image(); img.src = canvas.toDataURL(); img.className = 'px'; img.alt = '';
+  img.style.width = `calc(var(--u) * ${canvas.width * k})`; img.style.height = `calc(var(--u) * ${canvas.height * k})`;
+  return img;
+}
+
+/* =========================================================
+   CONTENT — questions about the components
+   ========================================================= */
+const Q = [
+  {i:'torre', c:'Torre', q:'¿Qué es la torre de un ordenador?', a:'La caja que guarda los componentes', w:['El cable que da corriente al PC','La pantalla donde ves las cosas','El programa que enciende el ordenador'], ex:'La torre (o carcasa) protege los componentes, los mantiene en su sitio y organiza el flujo de aire.'},
+  {i:'torre', c:'Torre', q:'Además de proteger, ¿en qué ayuda una buena torre?', a:'A que el aire circule y enfríe', w:['A que tengas más internet en casa','A que el ratón vaya más rápido','A guardar fotos sin usar el disco'], ex:'Los ventiladores de la torre meten aire frío por delante y sacan el caliente por detrás o por arriba.'},
+  {i:'psu', c:'Fuente de alimentación', q:'¿Qué hace la fuente de alimentación?', a:'Da corriente a todas las piezas del PC', w:['Guarda los archivos para siempre','Dibuja las imágenes de los juegos','Conecta el PC a internet por cable'], ex:'La fuente transforma la corriente alterna (230 V) del enchufe en corriente continua de 12, 5 y 3,3 V.'},
+  {i:'psu', c:'Fuente de alimentación', q:'¿En qué unidad se mide la potencia de una fuente?', a:'Vatios (W)', w:['Gigabytes (GB)','Píxeles (px)','Grados (°C)'], ex:'Una fuente de 650 W puede entregar hasta 650 vatios a todos los componentes juntos.'},
+  {i:'placa', c:'Placa base', q:'¿Qué función tiene la placa base?', a:'Conectar todas las piezas del PC entre sí', w:['Guardar las fotos y los vídeos','Mostrar la imagen en la pantalla del PC','Enfriar el procesador con aire'], ex:'La placa base es el «sistema nervioso»: une CPU, RAM, GPU, discos y puertos con sus pistas de cobre.'},
+  {i:'placa', c:'Placa base', q:'¿Dónde se coloca el procesador?', a:'En el zócalo de la placa base', w:['Dentro de la fuente de alimentación','Detrás de la pantalla','Debajo del teclado'], ex:'El socket es el hueco de la placa donde encaja la CPU. Cada placa admite un tipo de socket concreto.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Para qué sirve el disipador?', a:'Para quitarle el calor al procesador', w:['Para guardar datos importantes','Para conectar el ratón y el teclado','Para dar corriente a la placa'], ex:'El disipador absorbe el calor de la CPU con sus aletas de metal y el ventilador se lo lleva con aire.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Qué pasa si la CPU se calienta demasiado?', a:'Se frena o se apaga', w:['Va el doble de rápida que antes','Consigue más memoria RAM gratis','Cambia el color de la pantalla'], ex:'Se llama «thermal throttling»: la CPU se frena a sí misma para no quemarse.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Qué se pone entre la CPU y el disipador?', a:'Pasta térmica', w:['Pegamento','Papel de aluminio','Una memoria USB'], ex:'La pasta térmica rellena los huecos microscópicos y ayuda a que el calor pase al disipador.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿Qué es la UEFI?', a:'El programa que arranca el PC', w:['Un videojuego muy famoso','Un antivirus de pago','Un cable para conectar el monitor'], ex:'La UEFI comprueba el hardware al encender y después carga el sistema operativo.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿A qué sistema antiguo sustituye la UEFI?', a:'A la BIOS', w:['Al teclado','A la pantalla','Al ratón'], ex:'La BIOS era el firmware clásico. La UEFI es su sustituta moderna: más rápida y con más funciones.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿Dónde está guardada la UEFI?', a:'En un chip de la placa base', w:['En el ratón inalámbrico','En la pantalla del ordenador','En un pendrive que se conecta'], ex:'Está en un chip de la placa, así que no se borra al apagar y funciona aunque no haya ningún disco.'},
+  {i:'ram', c:'Memoria RAM', q:'¿Qué les pasa a los datos de la RAM al apagar el PC?', a:'Se borran', w:['Se guardan','Se imprimen','Se duplican'], ex:'La RAM necesita corriente para recordar. Por eso hay que guardar los archivos en la memoria permanente.'},
+  {i:'ram', c:'Memoria RAM', q:'¿Para qué sirve la RAM?', a:'Para tener a mano lo que usas ahora', w:['Para enfriar el procesador cuando juegas','Para conectar el teclado','Para dar corriente al PC'], ex:'La RAM es muy rápida y guarda lo que estás usando ahora mismo: programas abiertos, pestañas, el juego…'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Cuál es un ejemplo de memoria permanente?', a:'Un disco SSD', w:['La memoria RAM','La pantalla','El ventilador'], ex:'SSD y HDD guardan los datos aunque apagues el ordenador. Ahí viven el sistema, los juegos y tus archivos.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Por qué un SSD es más rápido que un HDD?', a:'No tiene piezas móviles', w:['Porque es de color negro','Porque pesa mucho más','Porque tiene más botones'], ex:'El HDD tiene un disco que gira y una aguja que se mueve. El SSD lee directamente de los chips.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué hace la CPU?', a:'Ejecuta las órdenes de los programas', w:['Guarda los archivos para siempre','Da corriente a todas las piezas','Muestra la imagen en el monitor'], ex:'La CPU es el «cerebro»: lee instrucciones, hace cálculos y decide qué pasa después.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué indican los GHz de un procesador?', a:'Su velocidad', w:['Su peso en gramos','Su color','Su tamaño'], ex:'3 GHz son 3.000 millones de ciclos por segundo. Más GHz suele significar más velocidad.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué ventaja tiene una CPU con más núcleos?', a:'Puede hacer varias tareas a la vez', w:['Pesa menos y ocupa menos sitio en la torre','Tiene una pantalla más grande','Guarda más fotos y vídeos'], ex:'Cada núcleo es como un mini-procesador. Con 8 núcleos se pueden repartir 8 tareas a la vez.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿En qué destaca la GPU?', a:'En dibujar imágenes y gráficos', w:['En guardar archivos','En conectarse a internet','En dar corriente a todo el ordenador'], ex:'La GPU tiene miles de núcleos pequeños: perfectos para calcular millones de píxeles a la vez.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Cómo se llama la memoria de la tarjeta gráfica?', a:'VRAM', w:['Pendrive','Teclado','Ventilador'], ex:'La VRAM guarda las texturas y la imagen que la GPU está dibujando. Es memoria de vídeo.'},
+  {i:'puertos', c:'Puertos', q:'¿Para qué sirve un puerto USB?', a:'Para conectar periféricos', w:['Para enfriar el procesador del PC','Para medir la temperatura del PC','Para encender la pantalla sola'], ex:'USB significa «bus serie universal»: un mismo conector sirve para muchísimos aparatos.'},
+  {i:'puertos', c:'Puertos', q:'¿Qué puerto se usa para conectar un monitor?', a:'HDMI', w:['Jack','Enchufe','Ratón'], ex:'HDMI y DisplayPort llevan la imagen (y a veces el sonido) desde la gráfica hasta la pantalla.'},
+  {i:'puertos', c:'Puertos', q:'¿Para qué es el puerto Ethernet (RJ-45)?', a:'Para internet por cable', w:['Para cargar la batería del móvil','Para conectar los altavoces','Para enchufar el monitor'], ex:'El cable Ethernet va al router. Suele ser más estable y rápido que el wifi.'},
+  {i:'teclado', c:'Teclado', q:'¿Qué tipo de periférico es el teclado?', a:'De entrada: envía datos al PC', w:['De salida: muestra datos al usuario','De almacenamiento: guarda archivos','De refrigeración: enfría el PC'], ex:'Los periféricos de entrada (teclado, ratón, micrófono) mandan datos al ordenador.'},
+  {i:'teclado', c:'Teclado', q:'¿Por qué el teclado se llama QWERTY?', a:'Por las primeras letras de arriba', w:['Por su inventor, el señor Qwerty','Porque es una palabra en inglés antiguo','Por el nombre de una ciudad'], ex:'Mira la fila de letras de arriba: Q-W-E-R-T-Y. Es la distribución más usada del mundo.'},
+  {i:'pantalla', c:'Pantalla', q:'¿Qué tipo de periférico es la pantalla?', a:'De salida: muestra información', w:['De entrada: envía datos al PC','De almacenamiento: guarda fotos','De energía: da corriente'], ex:'Los periféricos de salida (pantalla, altavoces, impresora) sacan información del ordenador hacia ti.'},
+  {i:'pantalla', c:'Pantalla', q:'¿Qué significa una resolución de 1920 × 1080?', a:'Los píxeles que tiene a lo ancho y alto', w:['Su peso en gramos y kilos','Su precio en euros y céntimos','Los botones que tiene detrás'], ex:'1920 × 1080 son unos 2 millones de píxeles. Más píxeles = imagen más nítida.'},
+  {i:'pantalla', c:'Pantalla', q:'¿Qué indican los hercios (Hz) de un monitor?', a:'Las veces por segundo que cambia la imagen', w:['Cuánto pesa la pantalla en kilos','Cuántos cables se le pueden enchufar por detrás','Cuántos años dura sin romperse'], ex:'Un monitor de 144 Hz redibuja la imagen 144 veces por segundo: todo se ve más fluido.'},
+  {i:'raton', c:'Ratón', q:'¿Qué hace el sensor óptico del ratón?', a:'Detecta el movimiento del ratón', w:['Ilumina la mesa para decorar','Guarda los clics que haces','Enfría la mano mientras juegas mucho rato'], ex:'El sensor saca miles de fotos por segundo de la superficie y calcula hacia dónde te mueves.'},
+  {i:'raton', c:'Ratón', q:'¿Qué indican los DPI de un ratón?', a:'Su sensibilidad', w:['Su peso en gramos','Su color','Su precio'], ex:'Con más DPI, el puntero recorre más pantalla moviendo el ratón la misma distancia.'},
+  {i:'so', c:'Sistema operativo', q:'¿Qué es el sistema operativo?', a:'El programa que lo gestiona todo', w:['Una pieza dentro de la placa base','Un virus que entra por internet','Un tipo de memoria permanente'], ex:'El sistema operativo hace de intermediario entre tú, los programas y el hardware.'},
+  {i:'so', c:'Sistema operativo', q:'¿Cuál de estos es un sistema operativo?', a:'Linux', w:['Excel','Intel','NVIDIA'], ex:'Windows, macOS, Linux, Android e iOS son sistemas operativos. Excel es un programa; Intel y NVIDIA, fabricantes.'},
+];
+// Harder questions: 3 plausible wrong answers, shown with 4 options.
+const QH = [
+  {i:'ram', c:'Memoria RAM', q:'¿Qué significa que la RAM sea «volátil»?', a:'Pierde los datos sin corriente', w:['Se calienta más que el resto','Solo funciona con un tipo de placa','Se rompe si se llena del todo'], ex:'Volátil: necesita corriente para recordar. El SSD o el HDD no son volátiles.'},
+  {i:'ram', c:'Memoria RAM', q:'¿Qué pasa si te quedas sin RAM libre?', a:'El sistema usa el disco y va más lento', w:['El PC se apaga al instante','Los programas se borran del disco','La CPU duplica su velocidad'], ex:'El sistema usa parte del disco como memoria de apoyo (swap o archivo de paginación), que es mucho más lenta.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Para qué sirve la memoria caché de la CPU?', a:'Guardar los datos que más usa, al lado del núcleo', w:['Guardar los archivos del usuario','Enfriar el procesador','Conectar la CPU con la gráfica'], ex:'La caché es memoria muy pequeña y muy rápida dentro de la CPU. Evita ir a la RAM, que es más lenta.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué marca fabrica procesadores?', a:'AMD', w:['Logitech','Seagate','Corsair'], ex:'AMD e Intel fabrican CPU. Seagate hace discos, Corsair fuentes y memorias, Logitech periféricos.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué es el overclocking?', a:'Subir la frecuencia por encima de la de fábrica', w:['Bajar el voltaje para ahorrar energía','Limpiar el polvo del procesador','Reinstalar el sistema operativo'], ex:'Overclock: hacer que la CPU o la GPU trabaje más rápido de lo previsto. Genera más calor y necesita mejor refrigeración.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Qué es un «cuello de botella» en un PC?', a:'Una pieza lenta que frena a las demás', w:['Un cable demasiado largo','Un fallo del ventilador','Un virus en el arranque'], ex:'Si la CPU es muy lenta, una gráfica potente no rinde todo lo que podría: la CPU es el cuello de botella.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Por qué minar o renderizar usa tanto la GPU?', a:'Porque hace muchos cálculos en paralelo', w:['Porque tiene el reloj más rápido de todo el PC','Porque tiene más caché que la CPU','Porque funciona sin la placa base'], ex:'La GPU reparte el trabajo entre miles de núcleos pequeños. La CPU tiene pocos núcleos pero más potentes.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Qué conexión usa un SSD NVMe?', a:'PCIe', w:['VGA','Jack de 3,5 mm','Ethernet'], ex:'Los SSD NVMe van por PCIe, mucho más rápido que SATA. Suelen ser tiras pequeñas que se atornillan a la placa.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Qué hace un HDD que no hace un SSD?', a:'Girar un disco con una cabeza lectora', w:['Guardar datos sin corriente','Funcionar sin placa base','Leer en paralelo desde chips'], ex:'El HDD es mecánico: disco giratorio y cabeza lectora. Por eso es más lento y sensible a los golpes.'},
+  {i:'psu', c:'Fuente de alimentación', q:'¿Qué convierte la fuente del PC?', a:'Corriente alterna en continua', w:['Corriente continua en alterna','Datos en corriente','Calor en energía'], ex:'Del enchufe llega corriente alterna (AC). Los componentes necesitan continua (DC) a 12, 5 y 3,3 V.'},
+  {i:'psu', c:'Fuente de alimentación', q:'¿Qué ocurre con una fuente con poca potencia?', a:'El PC puede apagarse al forzarlo', w:['La gráfica va más rápida','El SSD guarda más datos','La RAM se vuelve permanente'], ex:'Con la gráfica y la CPU a tope, una fuente corta de vatios puede no entregar lo necesario y el PC se reinicia o apaga.'},
+  {i:'placa', c:'Placa base', q:'¿Qué es el chipset de la placa base?', a:'El conjunto que coordina la comunicación entre piezas', w:['El ventilador principal de la torre','La batería que guarda la hora','El conector de la fuente'], ex:'El chipset gestiona los datos entre CPU, RAM, discos y puertos. Decide qué puede conectarse a la placa.'},
+  {i:'placa', c:'Placa base', q:'¿Para qué sirve la pila redonda de la placa base?', a:'Para recordar la hora y la configuración', w:['Para dar corriente a la gráfica','Para enfriar el chipset','Para arrancar el ventilador'], ex:'Es una pila de botón (CR2032). Mantiene el reloj y la configuración de la UEFI con el PC apagado.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿Qué hace el arranque seguro (Secure Boot)?', a:'Comprueba que el sistema que arranca es de confianza', w:['Hace copias de seguridad al apagar','Acelera el arranque del disco','Borra los virus de la RAM'], ex:'Secure Boot solo deja arrancar software firmado. Ayuda a frenar virus que se instalan antes del sistema, como los bootkits.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Qué ventaja tiene la refrigeración líquida?', a:'Mueve el calor lejos de la CPU con un circuito', w:['No necesita pasta térmica','Gasta menos electricidad que nada','Funciona sin ventiladores nunca'], ex:'Una bomba lleva el líquido de la CPU a un radiador. Suele enfriar más, pero cuesta más y tiene más piezas que fallar.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Por qué se acumula el polvo en un PC?', a:'Porque los ventiladores meten aire con polvo', w:['Porque la fuente lo atrae con electricidad','Porque la placa lo fabrica al calentarse','Porque lo trae la pasta térmica'], ex:'El aire que enfría trae polvo. El polvo tapa el disipador y sube la temperatura. Hay que limpiarlo cada cierto tiempo.'},
+  {i:'puertos', c:'Puertos', q:'¿Qué conector transmite vídeo y datos USB y carga en un solo cable?', a:'USB-C', w:['VGA','Jack','PS/2'], ex:'USB-C es reversible y, según el modelo, lleva datos, vídeo y carga. VGA solo lleva vídeo analógico.'},
+  {i:'puertos', c:'Puertos', q:'¿Qué es una dirección IP?', a:'El número que identifica a un dispositivo en una red', w:['El nombre de la tarjeta de sonido','La velocidad del procesador','La versión del sistema operativo'], ex:'Cada dispositivo conectado tiene una IP, como una dirección postal para que los datos lleguen al sitio correcto.'},
+  {i:'teclado', c:'Teclado', q:'¿Qué detecta un teclado mecánico al pulsar?', a:'El contacto de un interruptor bajo cada tecla', w:['La presión del dedo con un sensor óptico','El calor de la mano','El sonido de la pulsación'], ex:'Cada tecla mecánica tiene su propio interruptor (switch). Los de membrana usan una lámina común bajo todas.'},
+  {i:'pantalla', c:'Pantalla', q:'¿Qué diferencia a un panel OLED de uno LCD?', a:'Cada píxel emite su propia luz', w:['Tiene menos píxeles siempre','Necesita más cables','Solo se ve en blanco y negro'], ex:'En OLED cada píxel se enciende solo, y el negro es negro de verdad. El LCD necesita una luz de fondo.'},
+  {i:'raton', c:'Ratón', q:'¿Qué es la tasa de sondeo (polling rate) de un ratón?', a:'Las veces por segundo que informa de su posición', w:['Lo que tarda en cargar la batería','La fuerza que hay que hacer al hacer clic','El número de botones que tiene'], ex:'Con 1000 Hz el ratón avisa al PC mil veces por segundo. Más tasa, movimiento más fino.'},
+  {i:'so', c:'Sistema operativo', q:'¿Qué es un controlador (driver)?', a:'Un programa que deja al sistema usar una pieza', w:['Un virus que controla el PC','Una pieza que mueve el ratón','Un tipo de memoria rápida'], ex:'El driver traduce las órdenes del sistema al idioma de cada dispositivo (gráfica, impresora, red...).'},
+  {i:'so', c:'Sistema operativo', q:'¿Qué hace un antivirus?', a:'Detecta y elimina programas maliciosos', w:['Aumenta la velocidad de la CPU','Hace copias de la BIOS','Limpia el polvo de los ventiladores'], ex:'Compara los archivos con una lista de amenazas conocidas y vigila el comportamiento sospechoso.'},
+  {i:'so', c:'Sistema operativo', q:'¿Qué es el «kernel» del sistema operativo?', a:'El núcleo que controla CPU, memoria y dispositivos', w:['Un programa de dibujo incluido','La pantalla de inicio de sesión','El antivirus del sistema'], ex:'El kernel es la parte más cercana al hardware. Reparte el tiempo de CPU y la memoria entre todos los programas.'},
+];
+let deck = [], deckH = [];
+function nextQuestion() {
+  const lv = S ? S.level : 1;
+  // level 1-3: easy only; then hard ones mix in, mostly hard from level 10
+  const hard = lv >= 4 && Math.random() < Math.min(.85, .35 + (lv - 4) * .06);
+  if (hard) { if (!deckH.length) deckH = [...QH].sort(() => Math.random() - .5); const q = deckH.pop(); q.hard = true; return q; }
+  if (!deck.length) deck = [...Q].sort(() => Math.random() - .5);
+  return deck.pop();
+}
+
+const UPG = [
+  {id:'cpu', name:'CPU', eff:'+18% cadencia de disparo', tip:'Ejecuta instrucciones: más velocidad, más órdenes por segundo.'},
+  {id:'gpu', name:'Gráfica', eff:'+25% daño · +1 bala cada 2 niveles', tip:'Calcula en paralelo: miles de operaciones a la vez.'},
+  {id:'ram', name:'RAM', eff:'+50% radio para recoger datos', tip:'Tiene a mano lo que usas ahora. Más RAM, más alcance.'},
+  {id:'dis', name:'Disipador', eff:'Escudo que bloquea un golpe y se recarga', tip:'Sin refrigeración, la CPU se calienta y se frena.'},
+  {id:'psu', name:'Fuente', eff:'+10% velocidad de movimiento', tip:'Energía estable para todos los componentes.'},
+  {id:'ssd', name:'SSD', eff:'+15% velocidad y alcance de las balas', tip:'Memoria permanente sin piezas móviles: lee al instante.'},
+  {id:'raf', name:'Ráfaga', eff:'+1 disparo extra tras cada bala', tip:'Un burst de datos: la CPU envía varios paquetes seguidos.'},
+  {id:'esc', name:'Escopeta', eff:'Cada pocos segundos, cono de perdigones', tip:'Multinúcleo: muchos núcleos trabajan a la vez, cerca de ti hace mucho daño.'},
+  // weapons: extra damage that works on its own
+  {id:'ven', name:'Ventilador', eff:'Arma: aspas que giran a tu alrededor', tip:'Mueve aire para enfriar el PC. Aquí, además, tritura virus.', weapon:true},
+  {id:'av', name:'Antivirus', eff:'Arma: onda que daña a los virus cercanos', tip:'Escanea el sistema y elimina las amenazas que encuentra.', weapon:true},
+  {id:'wifi', name:'Wifi', eff:'Arma: rayo que salta a los virus cercanos', tip:'Envía datos por el aire con ondas de radio, sin cables.', weapon:true},
+];
+
+const BIOMES = [
+  {name:'Red local', tile:'red'}, {name:'Internet', tile:'internet'}, {name:'Nube', tile:'nube'}, {name:'Firewall', tile:'firewall'}, {name:'Mainframe', tile:'mainframe'},
+];
+
+// tier 1 = iniciales, 2 = expertos, 3 = jefes. `from` = second of the game when it starts to appear.
+const ETYPES = {
+  gusano:    {name:'Gusano',     tier:1, from:0,   hp:12,  spd:64, r:6,  score:10,  xp:1, desc:'se copia solo de un PC a otro'},
+  adware:    {name:'Adware',     tier:1, from:30,  hp:8,   spd:80, r:5,  score:8,   xp:2, desc:'te llena la pantalla de anuncios'},
+  troyano:   {name:'Troyano',    tier:1, from:60,  hp:32,  spd:44, r:6,  score:25,  xp:5, desc:'se disfraza de programa bueno'},
+  spyware:   {name:'Spyware',    tier:2, from:120, hp:22,  spd:56, r:6,  score:20,  xp:3, desc:'te espía sin que lo sepas'},
+  keylogger: {name:'Keylogger',  tier:2, from:180, hp:40,  spd:42, r:6,  score:35,  xp:6, desc:'apunta todo lo que tecleas'},
+  ransom:    {name:'Ransomware', tier:2, from:240, hp:120, spd:28, r:8,  score:90,  xp:14, desc:'bloquea tus archivos y pide dinero'},
+  dron:      {name:'Dron',        tier:1, from:1e9, hp:10,  spd:78, r:4,  score:6,   xp:1, desc:'lo lanza el Botnet'}, // only spawned by the Botnet
+  rootkit:   {name:'Rootkit',    tier:3, hp:800, spd:32, r:15, score:1500, xp:0, boss:true, desc:'se esconde dentro del sistema'},
+  botnet:    {name:'Botnet',     tier:3, hp:1500, spd:0,  r:16, score:2000, xp:0, boss:true, desc:'controla muchos PCs a la vez'},
+  hacker:    {name:'Hacker',     tier:3, hp:2200, spd:34, r:15, score:3000, xp:0, boss:true, desc:'entra en sistemas ajenos sin permiso'},
+  zeroday:   {name:'Zero-day',   tier:3, hp:1800, spd:30, r:15, score:2500, xp:0, boss:true, desc:'ataca un fallo que nadie conoce aún'},
+};
+const BOSS_ORDER = ['rootkit', 'botnet', 'zeroday', 'hacker']; // level 5, 10, 15, 20, then repeats stronger
+buildAnim();
+
+/* =========================================================
+   AUDIO — tiny synth
+   ========================================================= */
+let AC = null, muted = false; const lastSfx = {};
+function tone(f0, f1, d, v, type = 'square', delay = 0) {
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+function sfx(k) {
+  if (muted) return;
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+  const now = performance.now(), gap = {shoot:60, gem:40, hit:30}[k] || 0;
+  if (gap && now - (lastSfx[k] || 0) < gap) return; lastSfx[k] = now;
+  switch (k) {
+    case 'shoot': tone(720, 300, .05, .025); break;
+    case 'hit': tone(180, 90, .05, .03, 'sawtooth'); break;
+    case 'kill': tone(260, 50, .14, .05, 'sawtooth'); break;
+    case 'gem': tone(1100, 1700, .05, .025, 'triangle'); break;
+    case 'hurt': tone(220, 40, .4, .1, 'sawtooth'); break;
+    case 'level': [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .1, .05, 'square', i * .07)); break;
+    case 'good': tone(660, 660, .08, .05, 'square'); tone(990, 990, .14, .05, 'square', .08); break;
+    case 'bad': tone(200, 120, .25, .06, 'sawtooth'); break;
+    case 'pick': [784, 1046, 1318].forEach((f, i) => tone(f, f, .08, .05, 'triangle', i * .06)); break;
+    case 'plane': tone(90, 70, 1.2, .05, 'sawtooth'); break;
+    case 'boss': tone(80, 40, 1, .12, 'sawtooth'); tone(120, 60, 1, .08, 'square', .1); break;
+    case 'shield': tone(1200, 400, .2, .05, 'triangle'); break;
+  }
+}
+
+/* =========================================================
+   MUSIC — calm electronic loop made live with Web Audio (no samples, so no copyright).
+   Am - F - C - G at 98 BPM: soft pad, round bass, gentle arpeggio, quiet kick and hat.
+   ========================================================= */
+const MUS = {on: false, gain: null, step: 0, next: 0, timer: null, noise: null, vol: .2};
+const M_CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G (MIDI notes)
+const M_BASS = [45, 41, 36, 43];
+const M_ARP = [0, 1, 2, 1, 2, 1, 0, 1]; // chord-note order for each eighth note
+const M_SPB = 60 / 98 / 4; // seconds per sixteenth note
+const mHz = n => 440 * Math.pow(2, (n - 69) / 12);
+function ensureAC() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return false; } }
+  if (AC.state === 'suspended') AC.resume();
+  return true;
+}
+function mNote(t, f, d, v, type, lp, att = .015) {
+  const o = AC.createOscillator(), g = AC.createGain(), fl = AC.createBiquadFilter();
+  fl.type = 'lowpass'; fl.frequency.value = lp; o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(fl); fl.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + d + .05);
+}
+function mStep(i, t) {
+  const bar = Math.floor(i / 16) % 4, s = i % 16, ch = M_CHORDS[bar];
+  if (s === 0) { ch.forEach(n => mNote(t, mHz(n), M_SPB * 16, .22, 'triangle', 900, .5)); mNote(t, mHz(ch[0] - 12), M_SPB * 16, .12, 'sine', 500, .6); }
+  if (s % 8 === 0) mNote(t, mHz(M_BASS[bar]), M_SPB * 6, .5, 'sine', 400);
+  if (s === 6 || s === 14) mNote(t, mHz(M_BASS[bar] + 12), M_SPB * 2, .22, 'sine', 500);
+  if (s % 2 === 0) mNote(t, mHz(ch[M_ARP[(s / 2) % 8]] + 12), M_SPB * 3, .2, 'triangle', 2200); // arpeggio
+  if (s % 4 === 0) { // soft kick
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .12);
+    g.gain.setValueAtTime(.45, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+    o.connect(g); g.connect(MUS.gain); o.start(t); o.stop(t + .2);
+  }
+  if (s % 4 === 2) { // quiet hat
+    const n = AC.createBufferSource(), g = AC.createGain(), hp = AC.createBiquadFilter();
+    n.buffer = MUS.noise; hp.type = 'highpass'; hp.frequency.value = 7000;
+    g.gain.setValueAtTime(.07, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+    n.connect(hp); hp.connect(g); g.connect(MUS.gain); n.start(t); n.stop(t + .08);
+  }
+}
+function startMusic() {
+  if (MUS.on || !ensureAC()) return;
+  MUS.on = true;
+  MUS.gain = AC.createGain(); MUS.gain.gain.value = muted ? 0 : MUS.vol;
+  const dly = AC.createDelay(1), fb = AC.createGain(), wet = AC.createGain(); // light echo for space
+  dly.delayTime.value = M_SPB * 3; fb.gain.value = .3; wet.gain.value = .35;
+  MUS.gain.connect(AC.destination); MUS.gain.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(wet); wet.connect(AC.destination);
+  MUS.noise = AC.createBuffer(1, AC.sampleRate * .1, AC.sampleRate);
+  const nd = MUS.noise.getChannelData(0); for (let k = 0; k < nd.length; k++) nd[k] = Math.random() * 2 - 1;
+  MUS.next = AC.currentTime + .1;
+  MUS.timer = setInterval(() => { while (MUS.next < AC.currentTime + .3) { mStep(MUS.step++, MUS.next); MUS.next += M_SPB; } }, 60);
+}
+function setMusicMuted() { if (MUS.gain) MUS.gain.gain.setTargetAtTime(muted ? 0 : MUS.vol, AC.currentTime, .05); }
+addEventListener('pointerdown', startMusic, {once: true});
+addEventListener('keydown', startMusic, {once: true});
+document.addEventListener('visibilitychange', () => { if (!AC) return; document.hidden ? AC.suspend() : AC.resume(); });
+
+/* =========================================================
+   WORLD — biomes from value noise, tiles drawn procedurally
+   ========================================================= */
+function hash(x, y) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const a = hash(xi, yi) / 4294967296, b = hash(xi + 1, yi) / 4294967296, c = hash(xi, yi + 1) / 4294967296, d = hash(xi + 1, yi + 1) / 4294967296;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function biomeAtTile(tx, ty) {
+  if (tx * tx + ty * ty < 22 * 22) return 0; // you start in the local network
+  const n = vnoise(tx / 26 + 100.5, ty / 26 + 50.5);
+  return n < .32 ? 3 : n < .46 ? 1 : n < .58 ? 0 : n < .72 ? 2 : 4;
+}
+const biomeAt = (x, y) => biomeAtTile(Math.floor(x / T), Math.floor(y / T));
+
+function drawTile(b, sx, sy, h, tx, ty, clock) {
+  const set = BIOMES[b].tile;
+  if (IMG['tile.' + set + '0']) { // user's tiles: plain floor most of the time, variants now and then
+    const v = h % 97 === 0 ? 3 : h % 61 === 0 ? 2 : h % 7 === 0 ? 1 : 0;
+    cx.drawImage(IMG['tile.' + set + v] || IMG['tile.' + set + '0'], sx, sy);
+    return;
+  }
+  b = b % 4;
+  const f = (c, x, y, w, hh) => { cx.fillStyle = c; cx.fillRect(sx + x, sy + y, w, hh); };
+  if (b === 0) { // PCB
+    f((h & 1) ? '#16321d' : '#18361f', 0, 0, T, T);
+    if (h % 5 === 0) f('#2b5c2f', 0, 7, T, 2);
+    if (h % 7 === 0) f('#2b5c2f', 7, 0, 2, T);
+    if (h % 53 === 0) { f('#0d1410', 3, 3, 10, 10); f('#262b2a', 4, 4, 8, 8); for (let i = 0; i < 4; i++) { f('#b9a25a', 4 + i * 2, 1, 1, 2); f('#b9a25a', 4 + i * 2, 13, 1, 2); } }
+    else if (h % 7 === 3) f('#c9a24a', 2 + (h >> 4) % 12, 2 + (h >> 8) % 12, 2, 2);
+  } else if (b === 1) { // lava / hell brick
+    f((h & 1) ? '#2a0f09' : '#260d08', 0, 0, T, T);
+    f('#160604', 0, 0, T, 1); f('#160604', (ty & 1) ? 0 : 8, 0, 1, T);
+    if (h % 6 === 0) {
+      const glow = Math.sin(clock * 3 + (h % 50)) * .5 + .5;
+      const col = glow > .5 ? '#f07a1e' : '#c0391b';
+      let y = 3 + (h >> 5) % 9;
+      for (let x = 0; x < T; x += 2) { f(col, x, y, 2, 1); y = clamp(y + ((hash(tx * 31 + x, ty) & 3) - 1), 1, 14); }
+    } else if (h % 11 === 0) f('#3a160d', 3 + (h >> 4) % 9, 4 + (h >> 7) % 8, 3, 2);
+  } else if (b === 2) { // server room
+    f('#0e1a26', 0, 0, T, T); f('#15283a', 0, 0, T, 1); f('#15283a', 0, 0, 1, T);
+    if (h % 9 === 0) {
+      f('#070d14', 2, 1, 12, 14); f('#1b2b3c', 3, 2, 10, 1);
+      for (let i = 0; i < 4; i++) { const on = (hash(tx + i, Math.floor(clock * 2 + i)) & 3) > 0; f(on ? (i % 2 ? '#3ff0e0' : '#5fd13a') : '#173040', 4, 4 + i * 3, 2, 1); f('#1b2b3c', 7, 4 + i * 3, 5, 1); }
+    } else if (h % 4 === 0) f('#122233', 4, 4, 8, 8);
+  } else { // data graveyard
+    f((h & 1) ? '#1c1814' : '#1f1a15', 0, 0, T, T);
+    f('#2b241d', (h >> 3) % 14, (h >> 7) % 14, 2, 1); f('#2b241d', (h >> 11) % 14, (h >> 15) % 14, 1, 1);
+    if (h % 17 === 0) { f('#3c3833', 4, 3, 9, 10); f('#14110e', 5, 4, 7, 6); f('#3ff0e0', 6, 5, 1, 1); f('#2b2723', 4, 13, 9, 1); f('#5a544c', 8, 4, 1, 3); }
+    else if (h % 13 === 0) { f('#8a7d66', 5, 9, 5, 1); f('#8a7d66', 6, 8, 1, 3); }
+  }
+}
+
+const vignette = (() => {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(W / 2, H / 2, 70, W / 2, H / 2, 300);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(3,6,16,.72)');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
+})();
+
+/* =========================================================
+   STATE
+   ========================================================= */
+let S, clock = 0;
+function newGame() {
+  S = {
+    mode: 'play', t: 0, pts: 0, kills: 0, correct: 0, asked: 0,
+    p: {x: 0, y: 0, lives: 5, inv: 0, cd: 0, aim: 0, moving: false, walk: 0, muzzle: 0, shieldT: 0, shieldReady: false},
+    st: {cpu: 0, gpu: 0, ram: 0, dis: 0, psu: 0, ssd: 0, raf: 0, esc: 0, ven: 0, av: 0, wifi: 0},
+    fanA: 0, avT: 2, wifiT: 1, zaps: [],
+    level: 1, xp: 0, xpNext: 6, pending: 0,
+    enemies: [], corpses: [], bullets: [], ebul: [], gems: [], pickups: [], parts: [], rings: [], planes: [],
+    spawnT: 2, waveT: 90, planeT: 25, shake: 0, hurtFlash: 0, biome: -1,
+    cam: {x: -W / 2, y: -H / 2}, seen: {gusano: true}, boss: null, bossDone: {}, dyingT: 0, saved: false,
+  };
+}
+newGame(); S.mode = 'menu';
+
+const fireDelay = () => .3 * Math.pow(.847, S.st.cpu);
+const damage = () => 10 * (1 + .25 * S.st.gpu);
+const shots = () => 1 + Math.floor(S.st.gpu / 2);
+const speed = () => 82 * (1 + .1 * S.st.psu);
+const magnet = () => 30 * (1 + .5 * S.st.ram);
+const bulletSpd = () => 260 * (1 + .15 * S.st.ssd);
+const bulletLife = () => .75 * (1 + .15 * S.st.ssd);
+const escDelay = () => Math.max(1.4, 3.4 - .4 * S.st.esc);
+const escPellets = () => Math.min(13, 5 + 2 * S.st.esc);
+const shieldCd =() => Math.max(6, 20 - 3 * (S.st.dis - 1));
+const fanBlades = () => Math.min(6, 1 + S.st.ven);
+const fanDmg = () => 8 + 5 * S.st.ven;
+const avRadius = () => 50 + 12 * S.st.av;
+const avDelay = () => Math.max(1.6, 4 - .45 * S.st.av);
+const wifiTargets = () => 1 + S.st.wifi;
+const wifiDelay = () => Math.max(.6, 1.7 - .2 * S.st.wifi);
+const finalScore = () => S.pts + Math.floor(S.t) * 2;
+
+/* =========================================================
+   GAMEPLAY
+   ========================================================= */
+let eid = 0;
+function spawnEnemy(type, ang, dist) {
+  const d = ETYPES[type], a = ang ?? Math.random() * Math.PI * 2, r = dist ?? rand(280, 320);
+  const mul = d.boss ? 1 + S.level * .1 : 1 + S.t / 100;
+  const e = {id: eid++, type, x: S.p.x + Math.cos(a) * r, y: S.p.y + Math.sin(a) * r, hp: d.hp * mul, max: d.hp * mul, r: d.r, spd: d.spd * (d.boss ? 1 : rand(.9, 1.1) * Math.min(1, .7 + S.t / 400)), flash: 0, shootT: 2.5, boss: !!d.boss};
+  S.enemies.push(e);
+  if (!S.seen[type]) { S.seen[type] = true; if (!d.boss) toast('Nuevo virus: ' + d.name + ', ' + d.desc); }
+  return e;
+}
+function pickType() {
+  const t = S.t, opts = [];
+  for (const k in ETYPES) {
+    const d = ETYPES[k]; if (d.boss || t < d.from) continue;
+    let w = d.tier === 1 ? (t < 240 ? 10 : 5) : Math.min(8, 2 + (t - d.from) / 30);
+    if (k === 'ransom') w *= .4; // the tank stays rare
+    opts.push([k, w]);
+  }
+  let r = Math.random() * opts.reduce((a, o) => a + o[1], 0);
+  for (const [k, w] of opts) if ((r -= w) < 0) return k;
+  return 'gusano';
+}
+function burst(x, y, cols, n = 10, spd = 70) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = rand(.3, 1) * spd;
+    S.parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.25, .6), max: .6, col: pick(cols), sz: Math.random() < .3 ? 2 : 1});
+  }
+}
+function toast(text) {
+  const el = $('toast'); el.textContent = text; el.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800);
+}
+const ECOL = {gusano: ['#5fd13a', '#2a6b1c', '#c8ff9a'], troyano: ['#c8281e', '#7a1410', '#f07a1e'], spyware: ['#a64be0', '#4f1a7a', '#ffd23c'], ransom: ['#ffd23c', '#8a5a2b', '#f4ecd8'], rootkit: ['#c8281e', '#f07a1e', '#ffd23c'], adware: ['#3ff0e0', '#f4ecd8', '#c8281e'], keylogger: ['#f07a1e', '#8a3a10', '#ffd23c'], botnet: ['#127a74', '#3ff0e0', '#c8281e'], dron: ['#c8281e', '#7a1410', '#f4ecd8'], zeroday: ['#3ff0e0', '#a64be0', '#f4ecd8'], hacker: ['#f4ecd8', '#5fd13a', '#2a6b1c']};
+
+function killEnemy(e) {
+  const d = ETYPES[e.type];
+  S.kills++; S.pts += d.score;
+  if (ANIM[e.type].die.length) S.corpses.push({x: e.x, y: e.y, r: e.r, type: e.type, t: 0, face: e.face});
+  burst(e.x, e.y, ECOL[e.type], e.boss ? 60 : 12, e.boss ? 140 : 70);
+  S.rings.push({x: e.x, y: e.y, r: 2, life: e.boss ? .7 : .3, max: e.boss ? .7 : .3, grow: e.boss ? 160 : 70});
+  sfx('kill');
+  if (e.boss) {
+    S.boss = null; S.shake = 10; toast('¡' + ETYPES[e.type].name + ' eliminado!');
+    for (let i = 0; i < 14; i++) S.gems.push({x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 5, big: true, age: 0});
+    S.pickups.push({x: e.x, y: e.y, z: 0, age: 0});
+  } else {
+    const xv = Math.round(d.xp * (1 + S.t / 300)); // tougher virus (and later in the game) = richer orb
+    S.gems.push({x: e.x, y: e.y, v: xv, big: d.xp >= 5, age: 0});
+  }
+}
+function hurtPlayer() {
+  const p = S.p;
+  if (p.inv > 0 || S.mode !== 'play') return;
+  if (p.shieldReady) {
+    p.shieldReady = false; p.shieldT = shieldCd(); p.inv = .7; sfx('shield');
+    S.rings.push({x: p.x, y: p.y - 4, r: 6, life: .3, max: .3, grow: 60, col: '#3ff0e0'});
+    return;
+  }
+  p.lives--; p.inv = 1.4; S.shake = 7; S.hurtFlash = .35; sfx('hurt');
+  burst(p.x, p.y, ['#3ff0e0', '#b9c3cc', '#c8281e'], 10, 60);
+  if (p.lives <= 0) {
+    S.mode = 'dying'; S.dyingT = 1.3; joy = null;
+    burst(p.x, p.y, ['#3ff0e0', '#b9c3cc', '#ffd23c', '#f07a1e'], 50, 120);
+    S.rings.push({x: p.x, y: p.y, r: 4, life: .8, max: .8, grow: 140});
+  }
+}
+function fire() {
+  const p = S.p, n = shots(), spread = .11, base = p.aim - spread * (n - 1) / 2;
+  const ox = p.x + Math.cos(p.aim) * 11, oy = p.y - 3 + Math.sin(p.aim) * 11;
+  for (let i = 0; i < n; i++) {
+    const a = base + i * spread, s = bulletSpd();
+    S.bullets.push({x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: bulletLife(), dmg: damage()});
+  }
+  p.muzzle = .05; sfx('shoot');
+}
+function hitEnemy(e, dmg) {
+  if (e.hp <= 0) return;
+  e.hp -= dmg; e.flash = .07;
+  if (e.hp <= 0) killEnemy(e);
+}
+function weapons(dt, E) {
+  const p = S.p, st = S.st;
+  if (st.ven) { // fan blades orbit the player
+    S.fanA += dt * 3.4; const n = fanBlades();
+    for (let i = 0; i < n; i++) {
+      const a = S.fanA + i / n * Math.PI * 2, bx = p.x + Math.cos(a) * 28, by = p.y - 3 + Math.sin(a) * 28;
+      for (const e of E) {
+        if (e.hp <= 0 || (e.venT || 0) > S.t) continue;
+        const dx = e.x - bx, dy = e.y - by, rr = e.r + 5;
+        if (dx * dx + dy * dy < rr * rr) { e.venT = S.t + .35; hitEnemy(e, fanDmg()); sfx('hit'); }
+      }
+    }
+  }
+  if (st.av && (S.avT -= dt) <= 0) { // antivirus pulse
+    S.avT = avDelay(); const R = avRadius();
+    for (const e of E) { const dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy < (R + e.r) ** 2) hitEnemy(e, 15 + 12 * st.av); }
+    S.rings.push({x: p.x, y: p.y - 3, r: 6, life: .3, max: .3, grow: R / .3, col: '#5fd13a'}); sfx('shield');
+  }
+  if (st.wifi && (S.wifiT -= dt) <= 0) { // wifi zap hits the nearest viruses
+    const near = E.filter(e => e.hp > 0).map(e => ({e, d: Math.hypot(e.x - p.x, e.y - p.y)})).filter(o => o.d < 150).sort((a, b) => a.d - b.d).slice(0, wifiTargets());
+    if (near.length) {
+      S.wifiT = wifiDelay(); let fx = p.x, fy = p.y - 6;
+      for (const {e} of near) { S.zaps.push({x1: fx, y1: fy, x2: e.x, y2: e.y, life: .14}); fx = e.x; fy = e.y; hitEnemy(e, 14 + 8 * st.wifi); }
+      sfx('hit');
+    } else S.wifiT = .2;
+  }
+  for (const z of S.zaps) z.life -= dt;
+  S.zaps = S.zaps.filter(z => z.life > 0);
+}
+function spawnPlane() {
+  const dir = Math.random() < .5 ? 1 : -1, p = S.p;
+  S.planes.push({dir, x: p.x - dir * 290, y: p.y + rand(-60, 60), dropX: p.x + rand(-70, 70), dropped: false});
+  toast('¡Avión de suministros!'); sfx('plane');
+}
+function gainXp(v) {
+  S.xp += v;
+  while (S.xp >= S.xpNext) { S.xp -= S.xpNext; S.level++; S.pending++; S.xpNext = Math.floor(6 + S.level * 4 + S.level * S.level * .35); }
+  if (S.pending > 0 && S.mode === 'play') openQuestion();
+}
+
+function update(dt) {
+  const p = S.p;
+  S.t += dt;
+  if (S.mode === 'play') {
+    let ix = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), iy = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
+    const kl = Math.hypot(ix, iy); if (kl) { ix /= kl; iy /= kl; }
+    if (joy) { ix = joy.vx; iy = joy.vy; } // touch / drag joystick is analog
+    const sp = speed();
+    p.x += ix * sp * dt; p.y += iy * sp * dt;
+    p.moving = Math.hypot(ix, iy) > .1; if (p.moving) p.walk += dt;
+    // always auto-fire. PC: gun follows the cursor. Touch: aims where you walk.
+    if (ctrl === 'mouse' && mouse.seen) p.aim = Math.atan2(S.cam.y + mouse.y - (p.y - 3), S.cam.x + mouse.x - p.x);
+    else if (p.moving) p.aim = Math.atan2(iy, ix);
+    p.cd -= dt; if (p.cd <= 0) { fire(); p.cd = fireDelay(); p.burstN = S.st.raf; p.burstT = .07; }
+    if (p.burstN > 0 && (p.burstT -= dt) <= 0) { fire(); p.burstN--; p.burstT = .07; } // burst: quick extra shots
+    if (S.st.esc && (S.escT = (S.escT ?? 1) - dt) <= 0) { // shotgun blast: short cone of pellets
+      S.escT = escDelay(); const n = escPellets(), ox = p.x + Math.cos(p.aim) * 11, oy = p.y - 3 + Math.sin(p.aim) * 11;
+      for (let i = 0; i < n; i++) {
+        const a = p.aim + (i / (n - 1) - .5) * .9 + rand(-.04, .04), s = bulletSpd() * rand(.8, 1);
+        S.bullets.push({x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .32, dmg: damage() * .9});
+      }
+      p.muzzle = .1; S.shake = Math.max(S.shake, 1.5); sfx('hurt');
+    }
+    p.inv = Math.max(0, p.inv - dt); p.muzzle = Math.max(0, p.muzzle - dt);
+    if (S.st.dis > 0 && !p.shieldReady) { p.shieldT -= dt; if (p.shieldT <= 0) p.shieldReady = true; }
+  } else if (S.mode === 'dying') {
+    S.dyingT -= dt; if (S.dyingT <= 0) gameOver();
+  }
+
+  // spawning
+  S.spawnT -= dt;
+  if (S.spawnT <= 0 && S.enemies.length < 230) {
+    S.spawnT = Math.max(.13, 1.6 - S.t * .008) * (S.enemies.some(e => e.boss) ? 2.2 : 1); // gentler first minutes, same pressure later; fewer minions during a boss
+    const n = 1 + Math.floor(S.t / 70);
+    for (let i = 0; i < n; i++) spawnEnemy(pickType());
+  }
+  S.waveT -= dt;
+  if (S.waveT <= 0 && S.enemies.some(e => e.boss)) S.waveT = 10; // no swarm waves while a boss is alive
+  if (S.waveT <= 0) {
+    S.waveT = 75; toast('¡Oleada de virus!');
+    const n = 12 + Math.floor(S.t / 15), type = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano';
+    for (let i = 0; i < n; i++) spawnEnemy(type, i / n * Math.PI * 2, 250);
+  }
+  S.planeT -= dt; if (S.planeT <= 0) { S.planeT = rand(32, 50); spawnPlane(); }
+
+  // enemies
+  const E = S.enemies;
+  for (const e of E) {
+    let dx = p.x - e.x, dy = p.y - e.y; const d = Math.hypot(dx, dy) || 1;
+    dx /= d; dy /= d;
+    let vx = dx * e.spd, vy = dy * e.spd;
+    if (e.type === 'spyware') { const w = Math.sin(S.t * 5 + e.id) * 50; vx += -dy * w; vy += dx * w; }
+    if (e.type === 'keylogger') { // waits, then lunges
+      e.dashT = (e.dashT ?? rand(1.5, 3)) - dt;
+      if (e.dashT < 0) { vx *= 3.2; vy *= 3.2; if (e.dashT < -.35) e.dashT = rand(2, 3.5); }
+    }
+    e.x += vx * dt; e.y += vy * dt; e.face = dx < 0 ? -1 : 1;
+    e.flash = Math.max(0, e.flash - dt); e.atkT = Math.max(0, (e.atkT || 0) - dt);
+    if (d > 420 && !e.boss) { const a = Math.random() * Math.PI * 2; e.x = p.x + Math.cos(a) * 290; e.y = p.y + Math.sin(a) * 290; }
+    if (d < e.r + 5) hurtPlayer();
+    if (e.boss) {
+      e.shootT -= dt;
+      if (e.type === 'rootkit' && e.shootT <= 0) { // ring of bullets
+        e.shootT = 3; e.atkT = .4; const n = 9, off = Math.random();
+        for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: 4}); }
+      } else if (e.type === 'botnet' && e.shootT <= 0) { // calls its zombie PCs
+        e.shootT = 2.6; e.atkT = .5; // fixed base: launches mini drones
+        const alive = E.filter(o => o.type === 'dron' && o.hp > 0).length;
+        if (alive < 14) for (let i = 0; i < 3; i++) { const m = spawnEnemy('dron'); m.x = e.x + rand(-24, 24); m.y = e.y + rand(-24, 24); }
+        S.rings.push({x: e.x, y: e.y, r: 8, life: .3, max: .3, grow: 90, col: '#3ff0e0'});
+      } else if (e.type === 'hacker' && e.shootT <= 0) { // green laser: 3 fast shots in a line
+        e.shootT = 1.4; e.atkT = .4; const a = Math.atan2(dy, dx);
+        for (let i = 0; i < 3; i++) S.ebul.push({x: e.x - Math.cos(a) * i * 9, y: e.y - Math.sin(a) * i * 9, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 3, col: '#5fd13a'});
+      } else if (e.type === 'zeroday') { // aimed fan of bullets + charge
+        if (e.shootT <= 0) {
+          e.shootT = 1.8; e.atkT = .4; const a0 = Math.atan2(dy, dx);
+          for (let i = -2; i <= 2; i++) { const a = a0 + i * .22; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, life: 4}); }
+        }
+        e.dashT = (e.dashT ?? 4) - dt;
+        if (e.dashT < 0) { e.x += dx * e.spd * 3 * dt; e.y += dy * e.spd * 3 * dt; if (e.dashT < -.5) e.dashT = 4; }
+      }
+    }
+  }
+  // light separation so they don't stack into one blob
+  for (let i = 0; i < E.length; i++) {
+    const a = E[i];
+    for (let j = i + 1; j < E.length; j++) {
+      const b = E[j], dx = b.x - a.x, dy = b.y - a.y, min = a.r + b.r - 2;
+      if (dx > min || dx < -min || dy > min || dy < -min) continue;
+      const d = Math.hypot(dx, dy) || .01;
+      if (d < min) {
+        const push = (min - d) / 2, nx = dx / d, ny = dy / d;
+        const wa = a.boss ? 0 : 1, wb = b.boss ? 0 : 1;
+        a.x -= nx * push * wa; a.y -= ny * push * wa; b.x += nx * push * wb; b.y += ny * push * wb;
+      }
+    }
+  }
+
+  // bullets
+  for (const b of S.bullets) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    for (const e of E) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - b.x, dy = e.y - b.y, rr = e.r + 3;
+      if (dx * dx + dy * dy < rr * rr) {
+        e.hp -= b.dmg; e.flash = .07; b.life = 0;
+        const k = e.boss ? .5 : 3; e.x += b.vx / bulletSpd() * k; e.y += b.vy / bulletSpd() * k;
+        burst(b.x, b.y, ['#ffd23c', '#f4ecd8'], 3, 40); sfx('hit');
+        if (e.hp <= 0) killEnemy(e);
+        break;
+      }
+    }
+  }
+  if (S.mode === 'play') weapons(dt, E);
+  S.bullets = S.bullets.filter(b => b.life > 0);
+  S.enemies = E.filter(e => e.hp > 0);
+
+  for (const b of S.ebul) {
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    const dx = p.x - b.x, dy = p.y - 3 - b.y;
+    if (dx * dx + dy * dy < 36) { b.life = 0; hurtPlayer(); }
+  }
+  S.ebul = S.ebul.filter(b => b.life > 0);
+
+  // gems
+  const mg = magnet();
+  for (const g of S.gems) {
+    g.age += dt;
+    const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy);
+    if (d < mg && S.mode === 'play') { const s = 140 + (mg - d) * 4; g.x += dx / d * s * dt; g.y += dy / d * s * dt; }
+    if (d < 8 && S.mode === 'play') { g.dead = true; sfx('gem'); gainXp(g.v); }
+  }
+  S.gems = S.gems.filter(g => !g.dead && g.age < 90);
+  if (S.gems.length > 400) S.gems.splice(0, S.gems.length - 400);
+
+  // planes and supply crates
+  for (const pl of S.planes) {
+    pl.x += pl.dir * 120 * dt;
+    if (!pl.dropped && (pl.dir > 0 ? pl.x >= pl.dropX : pl.x <= pl.dropX)) { pl.dropped = true; S.pickups.push({x: pl.x, y: pl.y, z: 42, age: 0}); }
+  }
+  S.planes = S.planes.filter(pl => !pl.dropped || Math.abs(pl.x - p.x) < 420);
+  for (const k of S.pickups) {
+    if (k.z > 0) { k.z = Math.max(0, k.z - 16 * dt); continue; }
+    k.age += dt;
+    if (S.mode === 'play' && Math.hypot(p.x - k.x, p.y - k.y) < 11) {
+      k.dead = true; sfx('pick');
+      if (p.lives < 5) { p.lives++; toast('+1 vida'); } else { S.pts += 250; toast('Vidas al máximo · +250'); }
+      S.rings.push({x: k.x, y: k.y, r: 4, life: .35, max: .35, grow: 60, col: '#c8281e'});
+    }
+  }
+  S.pickups = S.pickups.filter(k => !k.dead && k.age < 35);
+
+  for (const c of S.corpses) c.t += dt;
+  S.corpses = S.corpses.filter(c => c.t < ANIM[c.type].die.length * .11);
+  // particles
+  for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .9; q.vy *= .9; q.life -= dt; }
+  S.parts = S.parts.filter(q => q.life > 0);
+  if (S.parts.length > 600) S.parts.splice(0, S.parts.length - 600);
+  for (const r of S.rings) { r.r += r.grow * dt; r.life -= dt; }
+  S.rings = S.rings.filter(r => r.life > 0);
+
+  // zone change
+  const b = biomeAt(p.x, p.y);
+  if (b !== S.biome) { if (S.biome !== -1) toast('Zona: ' + BIOMES[b].name); S.biome = b; }
+
+  S.shake = Math.max(0, S.shake - dt * 30);
+  S.hurtFlash = Math.max(0, S.hurtFlash - dt);
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function shadow(x, y, w) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(x - w / 2 + 1, y, w - 2, 1); cx.fillRect(x - w / 2, y + 1, w, 1); cx.fillRect(x - w / 2 + 1, y + 2, w - 2, 1); }
+function ringPx(x, y, r, col) {
+  cx.fillStyle = col; const n = Math.max(12, Math.floor(r * 1.6));
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; cx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); }
+}
+function drawSprite(img, x, y, flip = false, scale = 1) {
+  const w = img.width * scale, h = img.height * scale, dx = Math.round(x - w / 2), dy = Math.round(y - h);
+  if (flip) { cx.save(); cx.translate(dx + w, dy); cx.scale(-1, 1); cx.drawImage(img, 0, 0, w, h); cx.restore(); }
+  else cx.drawImage(img, dx, dy, w, h);
+}
+
+function render() {
+  const p = S.p;
+  // camera
+  const tx = p.x - W / 2, ty = p.y - H / 2;
+  S.cam.x += (tx - S.cam.x) * .18; S.cam.y += (ty - S.cam.y) * .18;
+  let shx = 0, shy = 0;
+  if (S.shake > 0 && !reduceMotion) { shx = rand(-1, 1) * S.shake * .4; shy = rand(-1, 1) * S.shake * .4; }
+  const camX = Math.round(S.cam.x + shx), camY = Math.round(S.cam.y + shy);
+  const X = x => Math.round(x - camX), Y = y => Math.round(y - camY);
+
+  // ground
+  const t0x = Math.floor(camX / T), t0y = Math.floor(camY / T);
+  for (let j = 0; j <= H / T + 1; j++) for (let i = 0; i <= W / T + 1; i++) {
+    const tx2 = t0x + i, ty2 = t0y + j;
+    drawTile(biomeAtTile(tx2, ty2), tx2 * T - camX, ty2 * T - camY, hash(tx2, ty2), tx2, ty2, clock);
+  }
+  if (IMG['tile.red0']) { cx.fillStyle = 'rgba(4,8,22,.38)'; cx.fillRect(0, 0, W, H); } // floor sits darker than the sprites, like the mockup
+
+  // gems
+  for (const g of S.gems) { const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (!blink) drawSprite(g.big ? SPR.gemBig : SPR.gem, X(g.x), Y(g.y) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
+
+  // crates
+  for (const k of S.pickups) {
+    const sx = X(k.x), sy = Y(k.y);
+    shadow(sx, sy, Math.max(4, 11 - k.z / 6));
+    if (k.age > 30 && Math.floor(clock * 8) % 2) continue;
+    const cy2 = sy - Math.round(k.z);
+    if (k.z > 0) { // parachute
+      cx.fillStyle = '#f4ecd8'; cx.fillRect(sx - 7, cy2 - 22, 15, 2); cx.fillRect(sx - 5, cy2 - 24, 11, 2);
+      cx.fillStyle = '#c8281e'; cx.fillRect(sx - 1, cy2 - 24, 3, 4);
+      cx.fillStyle = '#8a7d66'; cx.fillRect(sx - 6, cy2 - 20, 1, 9); cx.fillRect(sx + 6, cy2 - 20, 1, 9);
+    }
+    drawSprite(SPR.crate, sx, cy2);
+    if (k.z === 0) drawSprite(SPR.heart, sx, cy2 - 10 + Math.round(Math.sin(clock * 5) * 1.5));
+  }
+
+  // enemies + player (sorted by y for overlap)
+  const list = S.enemies.map(e => ({y: e.y, e}));
+  if (S.mode !== 'dying' && S.mode !== 'over') list.push({y: p.y, me: true});
+  list.sort((a, b) => a.y - b.y);
+  for (const it of list) {
+    if (it.me) { drawPlayer(X, Y); continue; }
+    const e = it.e, A = ANIM[e.type], bob = A.walk.length > 1 ? 0 : Math.round(Math.sin(clock * 9 + e.id) * 1);
+    const attacking = e.type === 'keylogger' ? e.dashT < 0 : e.atkT > 0;
+    const img = e.flash > 0 ? A.hurt : attacking && A.atk ? A.atk : A.walk[Math.floor(clock * (e.boss ? 5 : 8) + e.id) % A.walk.length];
+    shadow(X(e.x), Y(e.y) + e.r - 2, e.r * 1.6);
+    drawSprite(img, X(e.x), Y(e.y) + e.r + bob, e.face < 0, A.scale);
+  }
+
+  for (const c of S.corpses) { const A = ANIM[c.type]; drawSprite(A.die[Math.min(A.die.length - 1, Math.floor(c.t / .11))], X(c.x), Y(c.y) + c.r, c.face < 0, A.scale); }
+
+  // weapons
+  if (S.st.ven && S.mode !== 'dying' && S.mode !== 'over') {
+    const n = fanBlades();
+    for (let i = 0; i < n; i++) {
+      const a = S.fanA + i / n * Math.PI * 2, bx = X(p.x + Math.cos(a) * 28), by = Y(p.y - 3 + Math.sin(a) * 28);
+      if (ICON.ven && IMG.ven) { cx.save(); cx.translate(bx, by); cx.rotate(S.fanA * 3); cx.drawImage(IMG.ven, -IMG.ven.width / 2 | 0, -IMG.ven.height / 2 | 0); cx.restore(); continue; }
+      cx.fillStyle = '#120806'; cx.fillRect(bx - 4, by - 4, 8, 8);
+      cx.fillStyle = '#3ff0e0'; cx.fillRect(bx - 3, by - 3, 6, 6);
+      cx.fillStyle = '#127a74'; cx.fillRect(bx - 1, by - 1, 2, 2);
+    }
+  }
+  for (const z of S.zaps) {
+    const segs = 6; let lx = X(z.x1), ly = Y(z.y1);
+    for (let i = 1; i <= segs; i++) {
+      const t = i / segs, jx = i < segs ? rand(-3, 3) : 0, jy = i < segs ? rand(-3, 3) : 0;
+      const nx = Math.round(X(z.x1 + (z.x2 - z.x1) * t) + jx), ny = Math.round(Y(z.y1 + (z.y2 - z.y1) * t) + jy);
+      const steps = Math.max(Math.abs(nx - lx), Math.abs(ny - ly)) || 1;
+      for (let k = 0; k <= steps; k++) { const px = Math.round(lx + (nx - lx) * k / steps), py = Math.round(ly + (ny - ly) * k / steps); cx.fillStyle = '#ffd23c'; cx.fillRect(px - 1, py - 1, 2, 2); cx.fillStyle = '#fff8d0'; cx.fillRect(px, py, 1, 1); }
+      lx = nx; ly = ny;
+    }
+  }
+
+  // bullets
+  for (const b of S.bullets) {
+    const sx = X(b.x), sy = Y(b.y), tx3 = Math.round(b.vx / bulletSpd() * 3), ty3 = Math.round(b.vy / bulletSpd() * 3);
+    cx.fillStyle = '#127a74'; cx.fillRect(sx - tx3 - 1, sy - ty3 - 1, 2, 2);
+    cx.fillStyle = '#3ff0e0'; cx.fillRect(sx - 2, sy - 1, 4, 3);
+    cx.fillStyle = '#e8ffff'; cx.fillRect(sx - 1, sy, 2, 1);
+  }
+  for (const b of S.ebul) {
+    const sx = X(b.x), sy = Y(b.y);
+    cx.fillStyle = b.col ? '#1f5a14' : '#7a1410'; cx.fillRect(sx - 3, sy - 3, 6, 6);
+    cx.fillStyle = b.col || ((Math.floor(clock * 12) % 2) ? '#f07a1e' : '#c8281e'); cx.fillRect(sx - 2, sy - 2, 4, 4);
+  }
+
+  // particles & rings
+  for (const q of S.parts) { if (q.life < .1 && Math.floor(clock * 30) % 2) continue; cx.fillStyle = q.col; cx.fillRect(X(q.x), Y(q.y), q.sz, q.sz); }
+  for (const r of S.rings) ringPx(X(r.x), Y(r.y), r.r, r.col || (r.life / r.max > .5 ? '#ffd23c' : '#f07a1e'));
+
+  // planes fly above everything
+  for (const pl of S.planes) {
+    const sx = X(pl.x), sy = Y(pl.y), flip = pl.dir < 0;
+    drawSprite(SPR.planeShadow, sx + 10, sy + 8, flip);
+    drawSprite(SPR.plane, sx, sy - 40, flip);
+    if (Math.floor(clock * 20) % 2) { cx.fillStyle = '#f4ecd8'; cx.fillRect(sx + (flip ? -13 : 12), sy - 49, 1, 5); }
+  }
+
+  // off-screen crate markers
+  for (const k of S.pickups) {
+    const sx = X(k.x), sy = Y(k.y);
+    if (sx > 8 && sx < W - 8 && sy > 8 && sy < H - 8) continue;
+    const mx = clamp(sx, 12, W - 12), my = clamp(sy, 30, H - 22);
+    if (Math.floor(clock * 4) % 2) drawSprite(SPR.heart, mx, my + 5);
+  }
+
+  cx.drawImage(vignette, 0, 0);
+
+  if (joy && S.mode === 'play') {
+    cx.globalAlpha = .5; ringPx(Math.round(joy.ox), Math.round(joy.oy), JOY_R, '#f4ecd8');
+    cx.globalAlpha = .85;
+    const kx = Math.round(joy.ox + joy.vx * JOY_R), ky = Math.round(joy.oy + joy.vy * JOY_R);
+    cx.fillStyle = '#120806'; cx.fillRect(kx - 7, ky - 7, 14, 14);
+    cx.fillStyle = '#c8281e'; cx.fillRect(kx - 6, ky - 6, 12, 12);
+    cx.fillStyle = '#f07a1e'; cx.fillRect(kx - 6, ky - 6, 12, 2);
+    cx.globalAlpha = 1;
+  }
+  if (S.hurtFlash > 0) { cx.fillStyle = `rgba(200,30,20,${S.hurtFlash * .8})`; cx.fillRect(0, 0, W, H); }
+}
+
+function drawPlayer(X, Y) {
+  const p = S.p;
+  if (p.inv > 0 && Math.floor(clock * 20) % 2) return;
+  const sx = X(p.x), sy = Y(p.y), flip = Math.cos(p.aim) < 0;
+  const step = p.moving && Math.floor(p.walk * 8) % 2;
+  const hurt = p.inv > .7;
+  const img = hurt ? (step ? SPR.pHB : SPR.pHA) : (step ? SPR.pB : SPR.pA);
+  shadow(sx, sy + 6, 12);
+  drawSprite(img, sx, sy + 8 - (p.moving && step ? 1 : 0), flip);
+  // shield bubble
+  if (p.shieldReady) { cx.globalAlpha = .55 + Math.sin(clock * 6) * .2; ringPx(sx, sy - 3, 13, '#3ff0e0'); cx.globalAlpha = 1; }
+  // gun arm (rotates with aim)
+  cx.save(); cx.translate(sx, sy - 3); cx.rotate(p.aim);
+  if (SPR.gun) {
+    if (Math.cos(p.aim) < 0) cx.scale(1, -1); // keep the gun upright when aiming left
+    cx.drawImage(SPR.gun, 1, -SPR.gun.height / 2 | 0);
+    if (p.muzzle > 0) { cx.fillStyle = '#3ff0e0'; cx.fillRect(SPR.gun.width + 1, -3, 4, 6); cx.fillStyle = '#e8ffff'; cx.fillRect(SPR.gun.width + 1, -1, 6, 2); }
+    cx.restore(); return;
+  }
+  cx.fillStyle = '#120806'; cx.fillRect(2, -2, 11, 5);
+  cx.fillStyle = '#6b7480'; cx.fillRect(3, -1, 9, 3);
+  cx.fillStyle = '#b9c3cc'; cx.fillRect(3, -1, 9, 1);
+  cx.fillStyle = '#3ff0e0'; cx.fillRect(5, 1, 2, 1);
+  if (p.muzzle > 0) { cx.fillStyle = '#ffd23c'; cx.fillRect(13, -3, 4, 7); cx.fillStyle = '#fff8d0'; cx.fillRect(13, -1, 6, 3); }
+  cx.restore();
+}
+
+/* =========================================================
+   HUD
+   ========================================================= */
+const hudCache = {};
+const heartImgs = [];
+for (let i = 0; i < 5; i++) { const im = iconImg(SPR.heart, 1); heartImgs.push(im); $('hearts').append(im); }
+const heartSrc = SPR.heart.toDataURL(), heartESrc = SPR.heartE.toDataURL();
+$('shield').append(iconImg(SPR.shieldIco, 1), Object.assign(document.createElement('span'), {id: 'shieldTxt'}));
+const statEls = {}, weapEls = {};
+for (const u of UPG.filter(u => u.weapon)) {
+  const d = document.createElement('div'); d.className = 'slot off'; d.title = u.name;
+  const pips = document.createElement('div'); pips.className = 'pips';
+  for (let i = 0; i < 5; i++) pips.append(document.createElement('i'));
+  const lock = iconImg(SPR.padlock, 1); lock.classList.add('lock');
+  d.append(iconImg(ICON[u.id], 1), lock, pips); weapEls[u.id] = d; $('weapBar').append(d);
+}
+$('zoneIco').append(iconImg(ICON.pantalla, 1));
+for (const u of UPG.filter(u => !u.weapon)) {
+  const d = document.createElement('div'); d.className = 'st zero';
+  d.append(iconImg(ICON[u.id], 1)); const b = document.createElement('span'); d.append(b);
+  statEls[u.id] = {d, b}; $('statsBar').append(d);
+}
+function setIf(key, val, fn) { if (hudCache[key] !== val) { hudCache[key] = val; fn(val); } }
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function hud() {
+  const p = S.p;
+  setIf('lives', p.lives, v => heartImgs.forEach((im, i) => im.src = i < v ? heartSrc : heartESrc));
+  setIf('lv', S.level, v => $('lv').textContent = v);
+  setIf('xp', Math.round(S.xp / S.xpNext * 100), v => $('xp').style.transform = `scaleX(${v / 100})`);
+  setIf('score', finalScore(), v => $('score').textContent = String(v).padStart(7, '0'));
+  setIf('time', Math.floor(S.t), v => $('time').textContent = fmtTime(v));
+  setIf('zone', S.biome, v => { $('zone').textContent = v >= 0 ? BIOMES[v].name : ''; $('zoneN').textContent = v >= 0 ? v + 1 : ''; });
+  for (const u of UPG) setIf('st' + u.id, S.st[u.id], v => {
+    if (u.weapon) { const d = weapEls[u.id]; d.classList.toggle('off', !v); d.classList.toggle('on', !!v); [...d.querySelector('.pips').children].forEach((i, n) => i.classList.toggle('f', n < v)); }
+    else { statEls[u.id].b.textContent = v; statEls[u.id].d.classList.toggle('zero', !v); }
+  });
+  const shTxt = S.st.dis ? (p.shieldReady ? 'listo' : Math.ceil(p.shieldT) + 's') : '';
+  setIf('shield', shTxt, v => { $('shield').hidden = !v; $('shield').classList.toggle('off', v !== 'listo'); $('shieldTxt').textContent = v; });
+  const boss = S.enemies.find(e => e.boss);
+  setIf('bossName', boss ? boss.type : '', v => { if (v) $('bossName').textContent = ETYPES[v].name; });
+  setIf('boss', boss ? Math.ceil(boss.hp / boss.max * 100) : -1, v => { $('boss').hidden = v < 0; if (v >= 0) $('bossHp').style.transform = `scaleX(${v / 100})`; });
+}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+const SCREENS = ['menu', 'question', 'upgrade', 'pause', 'over', 'rank'];
+let prevScreen = 'menu';
+function show(id) {
+  SCREENS.forEach(s => $(s).hidden = s !== id);
+  $('hud').hidden = !(['play', 'question', 'upgrade', 'pause', 'dying'].includes(S.mode));
+  const btn = id && $(id).querySelector('.btn.primary, .opt'); if (btn) btn.focus({preventScroll: true});
+}
+
+function startGame() { newGame(); joy = null; show(null); sfx('level'); toast('Zona: ' + BIOMES[0].name); }
+
+let curQ = null, answered = false;
+function openQuestion() {
+  S.mode = 'question'; joy = null; sfx('level');
+  curQ = nextQuestion(); answered = false;
+  $('qLv').textContent = S.level - S.pending + 1;
+  $('qComp').textContent = curQ.c;
+  $('qIcon').replaceChildren(iconImg(ICON[curQ.i], 3));
+  $('qText').textContent = curQ.q;
+  const opts = [curQ.a, ...[...curQ.w].sort(() => Math.random() - .5).slice(0, curQ.hard ? 3 : 2)].sort(() => Math.random() - .5); // easy: 3 options, hard: 4
+  $('qOpts').replaceChildren(...opts.map((o, i) => {
+    const b = document.createElement('button'); b.className = 'opt'; b.dataset.ans = o;
+    const k = document.createElement('span'); k.className = 'kbd'; k.textContent = i + 1;
+    const s = document.createElement('span'); s.textContent = o;
+    b.append(k, s); b.onclick = () => answer(b); return b;
+  }));
+  $('qFeed').hidden = true;
+  show('question');
+}
+function answer(btn) {
+  if (answered) return; answered = true;
+  const ok = btn.dataset.ans === curQ.a;
+  S.asked++; if (ok) { S.correct++; S.pts += 300; }
+  sfx(ok ? 'good' : 'bad');
+  for (const b of $('qOpts').children) {
+    b.disabled = true;
+    if (b.dataset.ans === curQ.a) b.classList.add('ok');
+    else if (b === btn) b.classList.add('bad'); else b.classList.add('fade');
+  }
+  const v = $('qVerdict'); v.className = 'verdict ' + (ok ? 'ok' : 'bad');
+  v.textContent = ok ? '¡Correcto! +300 puntos' : 'Incorrecto: solo una mejora al azar';
+  $('qExplain').textContent = curQ.ex;
+  $('qFeed').hidden = false; $('qFeed').querySelector('.btn').focus({preventScroll: true});
+  curQ.ok = ok;
+}
+function openUpgrade() {
+  S.mode = 'upgrade';
+  let pool = [...UPG].sort(() => Math.random() - .5);
+  if (!UPG.some(u => u.weapon && S.st[u.id])) pool = [pool.find(u => u.weapon), ...pool.filter(u => u !== pool.find(w => w.weapon))];
+  pool = pool.slice(0, curQ.ok ? 3 : 1);
+  $('upTitle').textContent = curQ.ok ? 'Elige una mejora' : 'Mejora de consolación';
+  $('upSub').textContent = curQ.ok ? '¿Qué componente quieres mejorar?' : 'La próxima vez tendrás 3 opciones si aciertas.';
+  $('cards').replaceChildren(...pool.map((u, i) => {
+    const b = document.createElement('button'); b.className = 'card';
+    const nm = Object.assign(document.createElement('span'), {className: 'nm', textContent: u.name});
+    const lv = Object.assign(document.createElement('span'), {className: 'lvl', textContent: `Nv ${S.st[u.id]} → ${S.st[u.id] + 1}`});
+    const ef = Object.assign(document.createElement('span'), {className: 'eff', textContent: u.eff});
+    const tp = Object.assign(document.createElement('span'), {className: 'tip', textContent: u.tip});
+    const k = Object.assign(document.createElement('span'), {className: 'kbd', textContent: i + 1});
+    b.append(iconImg(ICON[u.id], 3), nm, lv, ef, tp, k);
+    b.onclick = () => chooseUpgrade(u); return b;
+  }));
+  show('upgrade');
+}
+function chooseUpgrade(u) {
+  S.st[u.id]++;
+  if (u.id === 'dis' && S.st.dis === 1) S.p.shieldReady = true;
+  S.pending--;
+  if (S.pending > 0) { openQuestion(); return; }
+  S.mode = 'play'; S.p.inv = Math.max(S.p.inv, .8); show(null);
+  toast(u.weapon && S.st[u.id] === 1 ? 'Nueva arma: ' + u.name : u.name + ' mejorada');
+  if (S.level >= 5 && Math.floor(S.level / 5) > 0 && !S.bossDone[Math.floor(S.level / 5)]) {
+    S.bossDone[Math.floor(S.level / 5)] = true;
+    const bt = BOSS_ORDER[(Math.floor(S.level / 5) - 1) % BOSS_ORDER.length], bd = ETYPES[bt];
+    spawnEnemy(bt, Math.random() * Math.PI * 2, 220); sfx('boss');
+    setTimeout(() => toast('¡Jefe: ' + bd.name + '! ' + bd.desc[0].toUpperCase() + bd.desc.slice(1)), 900);
+  }
+}
+
+function pauseToggle() {
+  if (S.mode === 'play') { S.mode = 'pause'; joy = null; show('pause'); }
+  else if (S.mode === 'pause') { S.mode = 'play'; show(null); }
+}
+function gameOver() {
+  S.mode = 'over'; joy = null;
+  $('oScore').textContent = finalScore();
+  $('oLv').textContent = S.level; $('oTime').textContent = fmtTime(S.t);
+  $('oKills').textContent = S.kills; $('oQ').textContent = `${S.correct}/${S.asked}`;
+  try { $('name').value = localStorage.getItem('overclock.name') || ''; } catch (e) {}
+  $('saveBtn').disabled = false; $('saveBtn').textContent = 'Guardar en el ranking'; $('shareBox').hidden = true; $('saveMsg').textContent = '';
+  show('over'); $('name').focus();
+}
+
+/* ---------- ranking + friend codes ---------- */
+const RK = 'overclock.ranking.v1';
+const loadRank = () => { try { return JSON.parse(localStorage.getItem(RK)) || []; } catch (e) { return []; } };
+const saveRank = r => { try { localStorage.setItem(RK, JSON.stringify(r)); } catch (e) {} };
+function strHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h >>> 0).toString(36).toUpperCase().slice(-4).padStart(4, '0'); }
+function makeCode(e) {
+  const j = JSON.stringify({n: e.n, s: e.s, l: e.l, t: e.t, d: e.d});
+  const b = btoa(unescape(encodeURIComponent(j))).replace(/=+$/, '');
+  return `OVC-${b}-${strHash(j + '#ovc')}`;
+}
+function readCode(c) {
+  const m = c.trim().match(/^OVC-([A-Za-z0-9+/]+)-([A-Za-z0-9]{4})$/);
+  if (!m) return null;
+  try {
+    const j = decodeURIComponent(escape(atob(m[1])));
+    if (strHash(j + '#ovc') !== m[2].toUpperCase()) return null;
+    const o = JSON.parse(j);
+    if (typeof o.n !== 'string' || !Number.isFinite(o.s)) return null;
+    return {n: o.n.slice(0, 12), s: Math.floor(o.s), l: Math.floor(o.l) || 1, t: Math.floor(o.t) || 0, d: String(o.d).slice(0, 10)};
+  } catch (e) { return null; }
+}
+let lastSavedId = null;
+
+/* Online ranking: one doc per player (their best run) at scores/<id>.
+   Falls back to the local ranking + friend codes when db is unavailable. */
+const online = {db: null, uid: null, rows: [], state: 'off'}; // off | loading | ok | slow | error
+(async () => {
+  if (!window.claude || !window.claude.use) return;
+  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  if (!db) return;
+  online.db = db; online.uid = user ? await user.id() : null; online.state = 'loading';
+  const slow = setTimeout(() => { if (online.state === 'loading') { online.state = 'slow'; refreshRank(); } }, 10000);
+  db.collection('scores').orderBy('s', 'desc').limit(50).onSnapshot(snap => {
+    online.rows = snap.docs.map(d => {
+      const o = d.data() || {};
+      return {id: d.id, n: String(o.n || 'Anónimo').slice(0, 12), s: Math.floor(+o.s) || 0, l: Math.floor(+o.l) || 1, t: Math.floor(+o.t) || 0};
+    });
+    if (!snap.metadata.fromCache) { clearTimeout(slow); online.state = 'ok'; }
+    refreshRank();
+  }, () => { clearTimeout(slow); online.state = 'error'; refreshRank(); });
+  refreshRank();
+})();
+const isOnline = () => online.db && online.state !== 'error';
+function refreshRank() { if (!$('rank').hidden) renderRank(); }
+
+function renderRank() {
+  const on = isOnline();
+  $('rankTitle').textContent = on ? 'Ranking online' : 'Ranking de amigos';
+  $('rankSub').textContent = on ? 'Las mejores partidas de todos los que juegan aquí. Se actualiza en directo.'
+    : 'Guarda tu partida y comparte el código. Pega aquí los códigos de tus amigos.';
+  $('addForm').hidden = on; $('addMsg').hidden = on;
+  const r = on ? online.rows.map(x => ({...x, src: x.id === online.uid ? 'me' : ''})) : loadRank().sort((a, b) => b.s - a.s).slice(0, 20);
+  const box = $('rankTbl');
+  if (on && online.state === 'loading' && !r.length) { box.replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Cargando el ranking…'})); return; }
+  if (on && online.state === 'slow' && !r.length) { box.replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'No se puede conectar con el ranking ahora mismo. Vuelve a intentarlo en un rato.'})); return; }
+  if (!r.length) { box.replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Todavía no hay partidas. ¡Juega una y guárdala!'})); return; }
+  const tb = document.createElement('table');
+  tb.innerHTML = '<thead><tr><th>#</th><th>Jugador</th><th>Nivel</th><th>Tiempo</th><th class="s">Puntos</th></tr></thead>';
+  const body = document.createElement('tbody');
+  r.forEach((e, i) => {
+    const tr = document.createElement('tr'); if (e.id === lastSavedId || e.src === 'me') tr.className = 'me';
+    const cells = [['n', i + 1], ['nm', e.n], ['', e.l], ['', fmtTime(e.t)], ['s', e.s]];
+    for (const [cls, val] of cells) { const td = document.createElement('td'); td.className = cls; td.textContent = val; tr.append(td); }
+    if (e.src === 'amigo') tr.children[1].append(Object.assign(document.createElement('span'), {className: 'tag2', textContent: 'amigo'}));
+    body.append(tr);
+  });
+  tb.append(body); box.replaceChildren(tb);
+}
+function openRank() { prevScreen = S.mode === 'over' ? 'over' : 'menu'; renderRank(); $('addMsg').textContent = ''; $('friendCode').value = ''; show('rank'); }
+
+$('saveForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  if (S.saved) return;
+  const n = ($('name').value.trim() || 'Anónimo').slice(0, 12);
+  try { localStorage.setItem('overclock.name', n); } catch (e) {}
+  const e = {id: Math.random().toString(36).slice(2), n, s: finalScore(), l: S.level, t: Math.floor(S.t), d: new Date().toISOString().slice(0, 10), src: 'tú'};
+  const r = loadRank(); r.push(e); saveRank(r); lastSavedId = e.id; S.saved = true;
+  $('saveBtn').disabled = true; $('saveBtn').textContent = 'Guardado';
+  if (!isOnline()) { $('code').textContent = makeCode(e); $('shareBox').hidden = false; return; }
+  saveOnline(e);
+});
+async function saveOnline(e) {
+  const msg = $('saveMsg');
+  if (!online.uid) { msg.className = 'msg bad'; msg.textContent = 'Inicia sesión en Claude para entrar en el ranking online.'; return; }
+  msg.className = 'msg'; msg.textContent = 'Subiendo al ranking online…';
+  try {
+    const ref = online.db.doc('scores/' + online.uid), cur = await ref.get();
+    const best = cur.exists ? Math.floor(+cur.data().s) || 0 : -1;
+    if (e.s <= best) { msg.className = 'msg'; msg.textContent = `Tu récord online sigue siendo ${best} puntos.`; return; }
+    await ref.set({n: e.n, s: e.s, l: e.l, t: e.t, d: e.d});
+    msg.className = 'msg ok'; msg.textContent = best < 0 ? '¡Ya estás en el ranking online!' : `¡Nuevo récord! Antes tenías ${best}.`;
+  } catch (err) {
+    msg.className = 'msg bad';
+    msg.textContent = err && err.code === 'invalid_argument'
+      ? 'No tienes permiso para guardar. Pide a quien compartió el juego acceso de Colaborador.'
+      : 'No se pudo subir la puntuación. Se ha guardado en este dispositivo.';
+  }
+}
+$('addForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const msg = $('addMsg'), e = readCode($('friendCode').value);
+  if (!e) { msg.className = 'msg bad'; msg.textContent = 'Ese código no es válido. Cópialo entero, empieza por OVC-.'; return; }
+  const r = loadRank();
+  if (r.some(x => x.n === e.n && x.s === e.s && x.d === e.d)) { msg.className = 'msg'; msg.textContent = 'Esa partida ya estaba en tu ranking.'; return; }
+  e.id = Math.random().toString(36).slice(2); e.src = 'amigo'; r.push(e); saveRank(r); lastSavedId = e.id;
+  msg.className = 'msg ok'; msg.textContent = `Añadido: ${e.n} con ${e.s} puntos.`; $('friendCode').value = ''; renderRank();
+});
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'play') startGame();
+  else if (a === 'rank') openRank();
+  else if (a === 'back') { if (prevScreen === 'over') { S.mode = 'over'; show('over'); } else { S.mode = 'menu'; show('menu'); } }
+  else if (a === 'qnext') openUpgrade();
+  else if (a === 'resume' || a === 'pausebtn') pauseToggle();
+  else if (a === 'quit') { S.mode = 'menu'; newGame(); S.mode = 'menu'; show('menu'); }
+  else if (a === 'copy') {
+    const txt = $('code').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+      () => { b.textContent = 'Copiado'; setTimeout(() => b.textContent = 'Copiar', 1400); },
+      () => { const s = getSelection(), rg = document.createRange(); rg.selectNodeContents($('code')); s.removeAllRanges(); s.addRange(rg); b.textContent = 'Ctrl+C'; });
+  }
+});
+
+/* =========================================================
+   INPUT
+   ========================================================= */
+const keys = {};
+const ARROWS = {arrowup: 'w', arrowleft: 'a', arrowdown: 's', arrowright: 'd'};
+let joy = null;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  const mk = ARROWS[k] || k;
+  if ('wasd'.includes(mk) && mk.length === 1) { keys[mk] = true; if (S.mode === 'play') e.preventDefault(); }
+  if (k === 'm') { muted = !muted; setMusicMuted(); toast(muted ? 'Sonido desactivado' : 'Sonido activado'); }
+  if ((k === 'p' || k === 'escape') && (S.mode === 'play' || S.mode === 'pause')) pauseToggle();
+  if (S.mode === 'question') {
+    if (!answered && k >= '1' && k <= '4') { const b = $('qOpts').children[+k - 1]; if (b) answer(b); }
+    else if (answered && (k === 'enter' || k === ' ')) { e.preventDefault(); openUpgrade(); }
+  } else if (S.mode === 'upgrade' && k >= '1' && k <= '3') {
+    const b = $('cards').children[+k - 1]; if (b) b.click();
+  } else if (S.mode === 'menu' && k === 'enter') { e.preventDefault(); startGame(); }
+});
+addEventListener('keyup', e => { const k = e.key.toLowerCase(), mk = ARROWS[k] || k; if (mk in keys) keys[mk] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy = null; if (S.mode === 'play') pauseToggle(); });
+stage.addEventListener('contextmenu', e => e.preventDefault());
+
+// Joystick: press anywhere on the game and drag (finger or mouse). It appears where you touch.
+const JOY_R = 26;
+function toGame(e) { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }
+// PC mouse: aim with the cursor (fire is automatic). Touch/pen uses the joystick below.
+let ctrl = matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse';
+const mouse = {x: 0, y: 0, seen: false};
+const setCtrl = m => { ctrl = m; cv.style.cursor = m === 'mouse' ? 'crosshair' : ''; };
+setCtrl(ctrl);
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const g = toGame(e); mouse.x = g.x; mouse.y = g.y; mouse.seen = true;
+  if (ctrl !== 'mouse') setCtrl('mouse');
+});
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'mouse') return;
+  setCtrl('mouse'); const g = toGame(e); mouse.x = g.x; mouse.y = g.y; mouse.seen = true;
+});
+
+cv.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  setCtrl('touch');
+  if (S.mode !== 'play' || joy) return;
+  const g = toGame(e); joy = {id: e.pointerId, ox: g.x, oy: g.y, x: g.x, y: g.y, vx: 0, vy: 0};
+  cv.setPointerCapture(e.pointerId); e.preventDefault();
+});
+cv.addEventListener('pointermove', e => {
+  if (!joy || e.pointerId !== joy.id) return;
+  const g = toGame(e); let dx = g.x - joy.ox, dy = g.y - joy.oy; const d = Math.hypot(dx, dy);
+  if (d > JOY_R) { joy.ox += dx / d * (d - JOY_R); joy.oy += dy / d * (d - JOY_R); dx = g.x - joy.ox; dy = g.y - joy.oy; } // base follows the finger
+  joy.x = g.x; joy.y = g.y;
+  const m = Math.min(1, Math.hypot(dx, dy) / JOY_R), a = Math.atan2(dy, dx);
+  joy.vx = m > .15 ? Math.cos(a) * m : 0; joy.vy = m > .15 ? Math.sin(a) * m : 0;
+});
+const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null; };
+cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
+
+/* =========================================================
+   LAYOUT + LOOP
+   ========================================================= */
+function fit() {
+  const f = Math.min(innerWidth / W, innerHeight / H), i = Math.floor(f);
+  const s = i >= 1 && i / f >= .82 ? i : f; // whole-pixel scaling when it costs little space
+  stage.style.setProperty('--u', s + 'px');
+}
+addEventListener('resize', fit); fit();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+  if (S.mode === 'play' || S.mode === 'dying') update(dt);
+  else if (S.mode === 'menu') { S.p.x += 14 * dt; S.p.y += 6 * dt; S.p.moving = true; S.p.walk += dt; S.p.aim = Math.sin(clock * .7) * .6; }
+  render(); if (!$('hud').hidden) hud();
+  requestAnimationFrame(frame);
+}
+show('menu');
+requestAnimationFrame(frame);
+Object.assign(window, {dbg: {get S() { return S; }, startGame, update, render, spawnEnemy, openUpgrade, chooseUpgrade, UPG, ETYPES, ANIM, IMG, Q}});
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "Overclock",
+  "short_name": "Overclock",
+  "lang": "es",
+  "description": "Juego de supervivencia para aprender hardware: purga virus y responde preguntas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#03060d",
+  "theme_color": "#03060d",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
