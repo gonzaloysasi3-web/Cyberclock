@@ -206,6 +206,8 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
 .card .nm{color:var(--ink)}
 #toast{color:var(--cy);text-shadow:0 var(--u) 0 #0b1830,0 calc(var(--u)*2) 0 #000}
 
+#menu .ver{position:absolute;right:calc(var(--u)*6);bottom:calc(var(--u)*5);font-family:Silkscreen;font-size:calc(var(--u)*5);color:var(--dim);opacity:.8}
+
 /* bottom HUD: a single row, so the zone, weapons and stats never overlap */
 #hudBottom{position:absolute;left:calc(var(--u)*6);right:calc(var(--u)*6);bottom:calc(var(--u)*6);display:flex;justify-content:space-between;align-items:flex-end;gap:calc(var(--u)*4)}
 #hudBottom .hp{position:static;transform:none;margin:0}
@@ -253,6 +255,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
+    <span class="ver" id="ver">v15</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
