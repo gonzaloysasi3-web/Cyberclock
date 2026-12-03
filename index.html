@@ -255,7 +255,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v18</span>
+    <span class="ver" id="ver">v20</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -885,7 +885,7 @@ function newGame() {
     p: {x: 0, y: 0, lives: 5, inv: 0, cd: 0, aim: 0, moving: false, walk: 0, muzzle: 0, shieldT: 0, shieldReady: false},
     st: {cpu: 0, gpu: 0, ram: 0, dis: 0, psu: 0, ssd: 0, raf: 0, esc: 0, ven: 0, av: 0, wifi: 0},
     fanA: 0, avT: 2, wifiT: 1, zaps: [],
-    level: 1, xp: 0, xpNext: 6, pending: 0,
+    level: 1, xp: 0, xpNext: 9, pending: 0,
     bossKills: 0, enemies: [], mines: [], corpses: [], bullets: [], ebul: [], gems: [], pickups: [], parts: [], rings: [], planes: [],
     spawnT: 2, waveT: 90, planeT: 25, shake: 0, hurtFlash: 0, biome: -1,
     cam: {x: -W / 2, y: -H / 2}, seen: {gusano: true}, boss: null, bossDone: {}, dyingT: 0, saved: false,
@@ -917,15 +917,21 @@ const finalScore = () => S.pts + Math.floor(S.t) * 2;
 let eid = 0;
 function spawnEnemy(type, ang, dist) {
   const d = ETYPES[type], a = ang ?? Math.random() * Math.PI * 2, r = dist ?? rand(spawnR(), spawnR() + 40);
-  const mul = d.boss ? 1 + S.level * .1 : 1 + S.t / 130;
+  const mul = d.boss ? (1 + S.level * .1) * 1.6 : 1 + S.t / 130;
   const e = {id: eid++, type, x: S.p.x + Math.cos(a) * r, y: S.p.y + Math.sin(a) * r, hp: d.hp * mul, max: d.hp * mul, r: d.r, spd: d.spd * (d.boss ? 1 : rand(.9, 1.1) * Math.min(1, .7 + S.t / 400)), flash: 0, shootT: 2.5, boss: !!d.boss};
   S.enemies.push(e);
   if (!S.seen[type]) { S.seen[type] = true; if (!d.boss) toast('Nuevo virus: ' + d.name + ', ' + d.desc); }
   return e;
 }
 // Boss fight: the boss walks in from outside the screen; the other viruses keep coming (a bit fewer).
+// A square arena closes around you and the boss. The tougher the boss, the smaller the square (it shrinks a bit more on each repeat).
+const ARENA_HALF = {rootkit: 190, botnet: 175, zeroday: 160, hacker: 145};
 function startBoss(bt) {
-  spawnEnemy(bt, Math.random() * Math.PI * 2, spawnR() - 30); sfx('boss'); S.p.inv = Math.max(S.p.inv, 1);
+  const cyc = Math.floor((S.level / 5 - 1) / BOSS_ORDER.length), half = Math.max(115, ARENA_HALF[bt] - cyc * 12);
+  S.arena = {x: S.p.x, y: S.p.y, half};
+  const a = Math.random() * Math.PI * 2, e = spawnEnemy(bt, a, half * .75);
+  e.x = clamp(e.x, S.arena.x - half + e.r, S.arena.x + half - e.r); e.y = clamp(e.y, S.arena.y - half + e.r, S.arena.y + half - e.r);
+  sfx('boss'); S.p.inv = Math.max(S.p.inv, 2); toast('¡Arena cerrada! Derrota al jefe');
 }
 // Each boss killed retires one more early virus for good (the gusano goes first).
 const RETIRE_ORDER = ['gusano', 'adware', 'troyano', 'spyware'];
@@ -954,6 +960,19 @@ function toast(text) {
 }
 const ECOL = {gusano: ['#5fd13a', '#2a6b1c', '#c8ff9a'], troyano: ['#c8281e', '#7a1410', '#f07a1e'], spyware: ['#a64be0', '#4f1a7a', '#ffd23c'], ransom: ['#ffd23c', '#8a5a2b', '#f4ecd8'], rootkit: ['#c8281e', '#f07a1e', '#ffd23c'], adware: ['#3ff0e0', '#f4ecd8', '#c8281e'], keylogger: ['#f07a1e', '#8a3a10', '#ffd23c'], botnet: ['#127a74', '#3ff0e0', '#c8281e'], dron: ['#c8281e', '#7a1410', '#f4ecd8'], zeroday: ['#3ff0e0', '#a64be0', '#f4ecd8'], hacker: ['#f4ecd8', '#5fd13a', '#2a6b1c']};
 
+// Orb colour by virus: green worm, blue adware window, purple spyware eye, red trojan horse, gold for the rest.
+const GEMCOL = {
+  gusano: ['#5fd13a', '#2a6b1c', '#d6ffb0'], adware: ['#3a8cff', '#1c3f9a', '#c8e0ff'], spyware: ['#a64be0', '#4f1a7a', '#ecc8ff'],
+  troyano: ['#e8382a', '#7a1410', '#ffc0b0'], gold: ['#ffd23c', '#c8861e', '#fff4b0'],
+};
+const GEM_S = ['..c..', '.cwc.', 'cwccc', '.ccC.', '..C..'], GEM_B = ['...c...', '..ccc..', '.ccwcc.', 'cccwccc', '.cccCC.', '..cCC..', '...C...'];
+function drawGem(g, x, y) {
+  const col = g.col || GEMCOL.gold, rows = g.big ? GEM_B : GEM_S, ox = x - (rows[0].length >> 1);
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
+    const ch = rows[j][i]; if (ch === '.') continue;
+    cx.fillStyle = ch === 'c' ? col[0] : ch === 'C' ? col[1] : col[2]; cx.fillRect(ox + i, y - (rows.length >> 1) + j, 1, 1);
+  }
+}
 function killEnemy(e) {
   const d = ETYPES[e.type];
   S.kills++; S.pts += d.score;
@@ -962,14 +981,14 @@ function killEnemy(e) {
   S.rings.push({x: e.x, y: e.y, r: 2, life: e.boss ? .7 : .3, max: e.boss ? .7 : .3, grow: e.boss ? 160 : 70});
   sfx('kill');
   if (e.boss) {
-    S.boss = null; S.shake = 10; toast('¡' + ETYPES[e.type].name + ' eliminado!');
+    S.boss = null; S.arena = null; S.shake = 10; toast('¡' + ETYPES[e.type].name + ' eliminado!');
     const gone = RETIRE_ORDER[S.bossKills]; S.bossKills++;
     if (gone) setTimeout(() => toast('Ya no saldrán más ' + ETYPES[gone].name.toLowerCase() + 's'), 2000);
-    for (let i = 0; i < 14; i++) S.gems.push({x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 5, big: true, age: 0});
+    for (let i = 0; i < 14; i++) S.gems.push({x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 5, big: true, age: 0, col: GEMCOL.gold});
     S.pickups.push({x: e.x, y: e.y, z: 0, age: 0});
   } else {
     const xv = Math.round(d.xp * (1 + S.t / 300)); // tougher virus (and later in the game) = richer orb
-    S.gems.push({x: e.x, y: e.y, v: xv, big: d.xp >= 5, age: 0});
+    S.gems.push({x: e.x, y: e.y, v: xv, big: d.xp >= 5, age: 0, col: GEMCOL[e.type] || GEMCOL.gold});
   }
 }
 function hurtPlayer() {
@@ -1038,7 +1057,7 @@ function spawnPlane() {
 }
 function gainXp(v) {
   S.xp += v;
-  while (S.xp >= S.xpNext) { S.xp -= S.xpNext; S.level++; S.pending++; S.xpNext = Math.floor(5.5 + S.level * 3.8 + S.level * S.level * .3); }
+  while (S.xp >= S.xpNext) { S.xp -= S.xpNext; S.level++; S.pending++; S.xpNext = Math.floor(9 + S.level * 6.5 + S.level * S.level * .55); }
   if (S.pending > 0 && S.mode === 'play') openQuestion();
 }
 
@@ -1051,6 +1070,7 @@ function update(dt) {
     if (joy) { ix = joy.vx; iy = joy.vy; } // touch / drag joystick is analog
     const sp = speed();
     p.x += ix * sp * dt; p.y += iy * sp * dt;
+    if (S.arena) { const A = S.arena; p.x = clamp(p.x, A.x - A.half + 6, A.x + A.half - 6); p.y = clamp(p.y, A.y - A.half + 6, A.y + A.half - 6); }
     p.moving = Math.hypot(ix, iy) > .1; if (p.moving) p.walk += dt;
     // always auto-fire. PC: gun follows the cursor. Touch: aims where you walk.
     if (ctrl === 'mouse' && mouse.seen) p.aim = Math.atan2(S.cam.y + mouse.y - (p.y - 3), S.cam.x + mouse.x - p.x);
@@ -1118,6 +1138,7 @@ function update(dt) {
     }
     e.flash = Math.max(0, e.flash - dt); e.atkT = Math.max(0, (e.atkT || 0) - dt);
     if (d > spawnR() + 130 && !e.boss) { const a = Math.random() * Math.PI * 2; e.x = p.x + Math.cos(a) * spawnR(); e.y = p.y + Math.sin(a) * spawnR(); }
+    if (e.boss && S.arena) { const A = S.arena; e.x = clamp(e.x, A.x - A.half + e.r, A.x + A.half - e.r); e.y = clamp(e.y, A.y - A.half + e.r, A.y + A.half - e.r); }
     if (d < e.r + 5) hurtPlayer();
     if (e.boss) {
       e.shootT -= dt;
@@ -1148,6 +1169,18 @@ function update(dt) {
         e.rayT = (e.rayT ?? 2.5) - dt;
         if (e.rayT <= 0) { e.rayT = 4.5; e.atkT = .4; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .2) * 90, vy: Math.sin(a0 + i * .2) * 90, life: 4, col: '#ff4a3a'}); }
       }
+      if (e.hp < e.max * .5) { // phase 2 (below half life): every boss gets angrier
+        if (!e.enraged) {
+          e.enraged = true; e.spd *= 1.3; S.shake = 8; sfx('boss'); toast('¡' + ETYPES[e.type].name + ' se enfurece!');
+          S.rings.push({x: e.x, y: e.y, r: 8, life: .5, max: .5, grow: 200, col: '#ff4a3a'});
+          for (let i = 0; i < 6; i++) spawnEnemy(pickType(), i / 6 * Math.PI * 2, spawnR() - 20); // calls reinforcements
+        }
+        e.shootT -= dt * .6; // attacks come 60% faster
+        e.spinT = (e.spinT ?? 1) - dt; // spiral of bullets that rotates
+        if (e.spinT <= 0) { e.spinT = .16; e.spinA = (e.spinA || 0) + .55; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(e.spinA) * 70, vy: Math.sin(e.spinA) * 70, life: 4, col: '#ff4a3a'}); }
+        e.slamT = (e.slamT ?? 3) - dt; // shock ring that falls on your position
+        if (e.slamT <= 0) { e.slamT = 4.5; const tx = p.x, ty = p.y; S.slams = S.slams || []; S.slams.push({x: tx, y: ty, t: 1.1}); }
+      }
       if (e.type === 'hacker' && e.hp < e.max * .5) { // enraged: adds a ring of bullets
         e.ringT = (e.ringT ?? 2) - dt;
         if (e.ringT <= 0) { e.ringT = 3.5; const off = Math.random(); for (let i = 0; i < 10; i++) { const a = (i + off) / 10 * Math.PI * 2; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 70, life: 4, col: '#5fd13a'}); } }
@@ -1163,6 +1196,17 @@ function update(dt) {
     }
   }
   S.mines = S.mines.filter(m => m.age < 16);
+  // boss slams: a red circle marks the spot, then it blows up
+  if (S.slams) {
+    for (const m of S.slams) {
+      m.t -= dt;
+      if (m.t <= 0) {
+        burst(m.x, m.y, ['#ff4a3a', '#f07a1e', '#ffd23c'], 22, 110); S.rings.push({x: m.x, y: m.y, r: 3, life: .4, max: .4, grow: 120}); S.shake = Math.max(S.shake, 6); sfx('kill');
+        if (p.inv <= 0 && S.mode === 'play' && Math.hypot(p.x - m.x, p.y - m.y) < 30) hurtPlayer();
+      }
+    }
+    S.slams = S.slams.filter(m => m.t > 0);
+  }
 
   // light separation so they don't stack into one blob
   for (let i = 0; i < E.length; i++) {
@@ -1283,7 +1327,7 @@ function render() {
   if (IMG['tile.red0']) { cx.fillStyle = 'rgba(4,8,22,.38)'; cx.fillRect(0, 0, W, H); } // floor sits darker than the sprites, like the mockup
 
   // gems
-  for (const g of S.gems) { const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (!blink) drawSprite(g.big ? SPR.gemBig : SPR.gem, X(g.x), Y(g.y) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
+  for (const g of S.gems) { const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (!blink) drawGem(g, Math.round(X(g.x)), Math.round(Y(g.y)) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
 
   // mines
   for (const m of S.mines) {
@@ -1293,6 +1337,14 @@ function render() {
     cx.fillStyle = armed ? '#7a1410' : '#4a4a52'; cx.fillRect(mx - 4, my - 3, 8, 6);
     cx.fillStyle = armed && on ? '#ff4a3a' : '#2e333b'; cx.fillRect(mx - 1, my - 1, 2, 2);
     cx.fillStyle = armed ? '#f07a1e' : '#6b7480'; cx.fillRect(mx - 4, my - 3, 8, 1);
+  }
+
+  // boss slam warnings
+  if (S.slams) for (const m of S.slams) {
+    const k = 1 - m.t / 1.1, sx = X(m.x), sy = Y(m.y);
+    cx.strokeStyle = Math.floor(clock * 12) % 2 ? '#ff4a3a' : '#ffd23c'; cx.lineWidth = 1;
+    cx.beginPath(); cx.arc(sx, sy, 30, 0, Math.PI * 2); cx.stroke();
+    cx.fillStyle = 'rgba(255,74,58,.25)'; cx.beginPath(); cx.arc(sx, sy, 30 * k, 0, Math.PI * 2); cx.fill();
   }
 
   // crates
@@ -1380,6 +1432,12 @@ function render() {
     if (Math.floor(clock * 4) % 2) drawSprite(SPR.heart, mx, my + 5);
   }
 
+  if (S.arena) { // arena walls: dim everything outside the square and draw a glowing border
+    const A = S.arena, l = X(A.x - A.half), t = Y(A.y - A.half), r = X(A.x + A.half), b = Y(A.y + A.half), f = Math.floor(clock * 4) % 2;
+    cx.fillStyle = 'rgba(2,4,14,.5)';
+    cx.fillRect(0, 0, W, Math.max(0, t)); cx.fillRect(0, b, W, Math.max(0, H - b)); cx.fillRect(0, t, Math.max(0, l), b - t); cx.fillRect(r, t, Math.max(0, W - r), b - t);
+    cx.fillStyle = f ? '#ff4a3a' : '#c8281e'; cx.fillRect(l - 2, t - 2, r - l + 4, 2); cx.fillRect(l - 2, b, r - l + 4, 2); cx.fillRect(l - 2, t, 2, b - t); cx.fillRect(r, t, 2, b - t);
+  }
   cx.drawImage(vignette, 0, 0);
 
   if (S.mode === 'play') for (const [j, c1, c2] of [[joy, '#c8281e', '#f07a1e'], [aimJoy, '#1a8fb0', '#3ff0e0']]) {
@@ -1779,7 +1837,7 @@ function frame(now) {
 }
 show('menu');
 requestAnimationFrame(frame);
-Object.assign(window, {dbg: {get S() { return S; }, startGame, update, render, spawnEnemy, openUpgrade, chooseUpgrade, UPG, ETYPES, ANIM, IMG, Q}});
+Object.assign(window, {dbg: {get S() { return S; }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, UPG, ETYPES, ANIM, IMG, Q}});
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
