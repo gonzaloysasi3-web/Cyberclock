@@ -255,7 +255,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v20</span>
+    <span class="ver" id="ver">v21</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -919,6 +919,7 @@ function spawnEnemy(type, ang, dist) {
   const d = ETYPES[type], a = ang ?? Math.random() * Math.PI * 2, r = dist ?? rand(spawnR(), spawnR() + 40);
   const mul = d.boss ? (1 + S.level * .1) * 1.6 : 1 + S.t / 130;
   const e = {id: eid++, type, x: S.p.x + Math.cos(a) * r, y: S.p.y + Math.sin(a) * r, hp: d.hp * mul, max: d.hp * mul, r: d.r, spd: d.spd * (d.boss ? 1 : rand(.9, 1.1) * Math.min(1, .7 + S.t / 400)), flash: 0, shootT: 2.5, boss: !!d.boss};
+  if (S.arena) { const A = S.arena; e.x = clamp(e.x, A.x - A.half + e.r, A.x + A.half - e.r); e.y = clamp(e.y, A.y - A.half + e.r, A.y + A.half - e.r); } // inside an arena everyone spawns at its walls
   S.enemies.push(e);
   if (!S.seen[type]) { S.seen[type] = true; if (!d.boss) toast('Nuevo virus: ' + d.name + ', ' + d.desc); }
   return e;
@@ -1095,7 +1096,7 @@ function update(dt) {
   // spawning
   S.spawnT -= dt;
   if (S.spawnT <= 0 && S.enemies.length < 180) {
-    S.spawnT = Math.max(.3, 1.7 - S.t * .0065) * (S.enemies.some(e => e.boss) ? 1.5 : 1); // gentler first minutes, same pressure later; fewer minions during a boss
+    S.spawnT = Math.max(.3, 1.7 - S.t * .0065) * 1; // gentler first minutes, same pressure later (same rate during a boss)
     const n = 1 + Math.floor(S.t / 90);
     for (let i = 0; i < n; i++) spawnEnemy(pickType());
   }
@@ -1138,7 +1139,7 @@ function update(dt) {
     }
     e.flash = Math.max(0, e.flash - dt); e.atkT = Math.max(0, (e.atkT || 0) - dt);
     if (d > spawnR() + 130 && !e.boss) { const a = Math.random() * Math.PI * 2; e.x = p.x + Math.cos(a) * spawnR(); e.y = p.y + Math.sin(a) * spawnR(); }
-    if (e.boss && S.arena) { const A = S.arena; e.x = clamp(e.x, A.x - A.half + e.r, A.x + A.half - e.r); e.y = clamp(e.y, A.y - A.half + e.r, A.y + A.half - e.r); }
+    if (S.arena) { const A = S.arena; e.x = clamp(e.x, A.x - A.half + e.r, A.x + A.half - e.r); e.y = clamp(e.y, A.y - A.half + e.r, A.y + A.half - e.r); }
     if (d < e.r + 5) hurtPlayer();
     if (e.boss) {
       e.shootT -= dt;
