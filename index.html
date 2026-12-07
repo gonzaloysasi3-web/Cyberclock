@@ -40,7 +40,11 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;
   border-top:calc(var(--u)*1) solid var(--red);
   clip-path:polygon(calc(var(--u)*3) 0,calc(100% - var(--u)*3) 0,100% calc(var(--u)*3),100% calc(100% - var(--u)*3),calc(100% - var(--u)*3) 100%,calc(var(--u)*3) 100%,0 calc(100% - var(--u)*3),0 calc(var(--u)*3))}
 .tl{left:calc(var(--u)*6);top:calc(var(--u)*6);display:flex;gap:calc(var(--u)*4);align-items:center}
-#hearts{display:flex;gap:calc(var(--u)*1)}
+#hpBox{display:flex;gap:calc(var(--u)*2.5);align-items:center}
+#hpBar{position:relative;width:calc(var(--u)*70);height:calc(var(--u)*8);background:#070d18;box-shadow:inset 0 0 0 calc(var(--u)*.5) #7a1410;overflow:hidden}
+#hpBar i{position:absolute;inset:0;transform-origin:left;background:linear-gradient(#ff6a5a,#c8281e 55%,#7a1410);transition:transform 160ms var(--ease-out)}
+#hpBar b{position:relative;display:block;text-align:center;font-family:Silkscreen;font-weight:400;font-size:calc(var(--u)*5);line-height:calc(var(--u)*8);color:var(--ink);text-shadow:0 var(--u) 0 #000;font-variant-numeric:tabular-nums}
+#stage.portrait #hpBar{width:calc(var(--u)*60)}
 .shield{display:flex;align-items:center;gap:calc(var(--u)*2);font-family:Silkscreen;font-size:calc(var(--u)*5);color:var(--cy)}
 .shield[hidden]{display:none}
 .shield.off{color:var(--dim)}
@@ -260,7 +264,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   <canvas id="game" width="480" height="270"></canvas>
 
   <div id="hud" hidden>
-    <div class="hp tl"><button class="pbtn" data-act="pausebtn" aria-label="Pausa"><i></i><i></i></button><div id="hearts"></div><div id="shield" class="shield" hidden></div></div>
+    <div class="hp tl"><button class="pbtn" data-act="pausebtn" aria-label="Pausa"><i></i><i></i></button><div id="hpBox"><span id="hpIco"></span><div id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div></div><div id="shield" class="shield" hidden></div></div>
     <div class="hp tc"><span class="lv">NV. <b id="lv">1</b></span><div class="bar"><i id="xp"></i></div></div>
     <div class="hp tr"><span class="lbl">Puntos</span><b id="score" class="score">0</b><span id="time" class="time">0:00</span><div class="bytes"><span id="coinIco"></span><span id="bytes">0</span></div></div>
     <div id="hudBottom">
@@ -274,7 +278,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v23</span>
+    <span class="ver" id="ver">v24</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -928,10 +932,14 @@ const spawnR = () => Math.max(280, Math.hypot(W, H) / 2 + 20); // just outside t
    STATE
    ========================================================= */
 let S, clock = 0;
+const MAXHP = 100;
+// damage of each kind of hit (out of MAXHP); the shield blocks one hit of any size
+const DMG = {touch: 8, elite: 12, boss: 20, bullet: 10, mine: 18, slam: 22};
+const HEAL = 30;
 function newGame() {
   S = {
     mode: 'play', t: 0, pts: 0, kills: 0, correct: 0, asked: 0,
-    p: {x: 0, y: 0, lives: 5, inv: 0, cd: 0, aim: 0, moving: false, walk: 0, muzzle: 0, shieldT: 0, shieldReady: false},
+    p: {x: 0, y: 0, hp: MAXHP, inv: 0, cd: 0, aim: 0, moving: false, walk: 0, muzzle: 0, shieldT: 0, shieldReady: false},
     st: {cpu: 0, gpu: 0, ram: 0, dis: 0, psu: 0, ssd: 0, raf: 0, esc: 0, ven: 0, av: 0, wifi: 0},
     fanA: 0, avT: 2, wifiT: 1, zaps: [], evo: {}, fx: [], bytes: 0,
     level: 1, xp: 0, xpNext: 9, pending: 0,
@@ -1053,7 +1061,7 @@ function takePickup(k) {
     for (const e of S.enemies) if (Math.abs(e.x - p.x) < W / 2 + 10 && Math.abs(e.y - p.y) < H / 2 + 10) { addFx(e.x, e.y, 'spark'); hitEnemy(e, e.boss ? e.max * .12 : 1e9); }
   } else if (k.kind === 'fw') openChest();
   else {
-    if (p.lives < 5) { p.lives++; toast('Batería SAI: +1 vida'); } else { S.pts += 250; toast('Vidas al máximo · +250'); }
+    if (p.hp < MAXHP) { p.hp = Math.min(MAXHP, p.hp + HEAL); toast('Batería SAI: +' + HEAL + ' de vida'); } else { S.pts += 250; toast('Vida al máximo · +250'); }
     S.rings.push({x: k.x, y: k.y, r: 4, life: .35, max: .35, grow: 60, col: '#5fd13a'});
   }
 }
@@ -1129,7 +1137,7 @@ function killEnemy(e) {
     S.gems.push({x: e.x, y: e.y, v: xv, big: d.xp >= 5, age: 0, col: GEMCOL[e.type] || GEMCOL.gold});
   }
 }
-function hurtPlayer() {
+function hurtPlayer(dmg) {
   const p = S.p;
   if (p.inv > 0 || S.mode !== 'play') return;
   if (p.shieldReady) {
@@ -1137,9 +1145,9 @@ function hurtPlayer() {
     S.rings.push({x: p.x, y: p.y - 4, r: 6, life: .3, max: .3, grow: 60, col: '#3ff0e0'});
     return;
   }
-  p.lives--; p.inv = 1.4; S.shake = 7; S.hurtFlash = .35; sfx('hurt');
+  p.hp = Math.max(0, p.hp - dmg); p.inv = 1; S.shake = 7; S.hurtFlash = .35; sfx('hurt');
   burst(p.x, p.y, ['#3ff0e0', '#b9c3cc', '#c8281e'], 10, 60);
-  if (p.lives <= 0) {
+  if (p.hp <= 0) {
     S.mode = 'dying'; S.dyingT = 1.3; joy = aimJoy = null;
     burst(p.x, p.y, ['#3ff0e0', '#b9c3cc', '#ffd23c', '#f07a1e'], 50, 120);
     S.rings.push({x: p.x, y: p.y, r: 4, life: .8, max: .8, grow: 140});
@@ -1291,7 +1299,7 @@ function update(dt) {
     e.flash = Math.max(0, e.flash - dt); e.atkT = Math.max(0, (e.atkT || 0) - dt);
     if (d > spawnR() + 130 && !e.boss) { const a = Math.random() * Math.PI * 2; e.x = p.x + Math.cos(a) * spawnR(); e.y = p.y + Math.sin(a) * spawnR(); }
     if (S.arena) { const A = S.arena; e.x = clamp(e.x, A.x - A.half + e.r, A.x + A.half - e.r); e.y = clamp(e.y, A.y - A.half + e.r, A.y + A.half - e.r); }
-    if (d < e.r + 5) hurtPlayer();
+    if (d < e.r + 5) hurtPlayer(e.boss ? DMG.boss : ETYPES[e.type].tier > 1 ? DMG.elite : DMG.touch);
     if (e.boss) {
       e.shootT -= dt;
       if (e.type === 'rootkit' && e.shootT <= 0) { // ring of bullets
@@ -1344,7 +1352,7 @@ function update(dt) {
     m.age += dt;
     if (m.age > 1 && p.inv <= 0 && S.mode === 'play' && Math.hypot(p.x - m.x, p.y - m.y) < 10) {
       m.age = 99; addFx(m.x, m.y, 'expl', .7); addFx(m.x, m.y - 6, 'smoke'); burst(m.x, m.y, ['#f07a1e', '#ffd23c', '#c8281e'], 16, 90);
-      S.rings.push({x: m.x, y: m.y, r: 3, life: .35, max: .35, grow: 80}); S.shake = Math.max(S.shake, 4); sfx('kill'); hurtPlayer();
+      S.rings.push({x: m.x, y: m.y, r: 3, life: .35, max: .35, grow: 80}); S.shake = Math.max(S.shake, 4); sfx('kill'); hurtPlayer(DMG.mine);
     }
   }
   S.mines = S.mines.filter(m => m.age < 16);
@@ -1354,7 +1362,7 @@ function update(dt) {
       m.t -= dt;
       if (m.t <= 0) {
         addFx(m.x, m.y, 'expl'); burst(m.x, m.y, ['#ff4a3a', '#f07a1e', '#ffd23c'], 22, 110); S.rings.push({x: m.x, y: m.y, r: 3, life: .4, max: .4, grow: 120}); S.shake = Math.max(S.shake, 6); sfx('kill');
-        if (p.inv <= 0 && S.mode === 'play' && Math.hypot(p.x - m.x, p.y - m.y) < 30) hurtPlayer();
+        if (p.inv <= 0 && S.mode === 'play' && Math.hypot(p.x - m.x, p.y - m.y) < 30) hurtPlayer(DMG.slam);
       }
     }
     S.slams = S.slams.filter(m => m.t > 0);
@@ -1398,7 +1406,7 @@ function update(dt) {
   for (const b of S.ebul) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     const dx = p.x - b.x, dy = p.y - 3 - b.y;
-    if (dx * dx + dy * dy < 36) { b.life = 0; hurtPlayer(); }
+    if (dx * dx + dy * dy < 36) { b.life = 0; hurtPlayer(DMG.bullet); }
   }
   S.ebul = S.ebul.filter(b => b.life > 0);
 
@@ -1644,6 +1652,11 @@ function drawPlayer(X, Y) {
   drawSprite(img, sx, sy + 8 - (p.moving && step ? 1 : 0), flip);
   // shield bubble
   if (p.shieldReady) { cx.globalAlpha = .55 + Math.sin(clock * 6) * .2; ringPx(sx, sy - 3, 13, '#3ff0e0'); cx.globalAlpha = 1; }
+  if (S.mode !== 'menu') { // life bar under the robot
+    const f = p.hp / MAXHP;
+    cx.fillStyle = '#120806'; cx.fillRect(sx - 10, sy + 11, 20, 4);
+    cx.fillStyle = f > .5 ? '#5fd13a' : f > .25 ? '#ffd23c' : '#ff4a3a'; cx.fillRect(sx - 9, sy + 12, 18 * f, 2);
+  }
   // gun arm (rotates with aim)
   cx.save(); cx.translate(sx, sy - 3); cx.rotate(p.aim);
   if (SPR.gun) {
@@ -1664,9 +1677,7 @@ function drawPlayer(X, Y) {
    HUD
    ========================================================= */
 const hudCache = {};
-const heartImgs = [];
-for (let i = 0; i < 5; i++) { const im = iconImg(SPR.heart, 1); heartImgs.push(im); $('hearts').append(im); }
-const heartSrc = SPR.heart.toDataURL(), heartESrc = SPR.heartE.toDataURL();
+$('hpIco').append(iconImg(SPR.heart, 1));
 $('shield').append(iconImg(SPR.shieldIco, 1), Object.assign(document.createElement('span'), {id: 'shieldTxt'}));
 const statEls = {}, weapEls = {};
 for (const u of UPG.filter(u => u.weapon)) {
@@ -1690,7 +1701,7 @@ function setIf(key, val, fn) { if (hudCache[key] !== val) { hudCache[key] = val;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function hud() {
   const p = S.p;
-  setIf('lives', p.lives, v => heartImgs.forEach((im, i) => im.src = i < v ? heartSrc : heartESrc));
+  setIf('hp', Math.ceil(p.hp), v => { $('hpFill').style.transform = `scaleX(${v / MAXHP})`; $('hpTxt').textContent = v; });
   setIf('lv', S.level, v => $('lv').textContent = v);
   setIf('xp', Math.round(S.xp / S.xpNext * 100), v => $('xp').style.transform = `scaleX(${v / 100})`);
   setIf('bytes', S.bytes, v => $('bytes').textContent = v);
@@ -1762,7 +1773,7 @@ function answer(btn) {
 function openUpgrade() {
   S.mode = 'upgrade';
   let pool = UPG.filter(u => S.st[u.id] < MAXLV).sort(() => Math.random() - .5);
-  if (!pool.length) { S.pts += 500; S.p.lives = Math.min(5, S.p.lives + 1); nextAfterUpgrade('Todo al máximo: +1 vida'); return; }
+  if (!pool.length) { S.pts += 500; S.p.hp = Math.min(MAXHP, S.p.hp + HEAL); nextAfterUpgrade('Todo al máximo: +' + HEAL + ' de vida'); return; }
   if (!UPG.some(u => u.weapon && S.st[u.id])) pool = [pool.find(u => u.weapon), ...pool.filter(u => u !== pool.find(w => w.weapon))];
   pool = pool.slice(0, curQ.ok ? 3 : 1);
   $('upTitle').textContent = curQ.ok ? 'Elige una mejora' : 'Mejora de consolación';

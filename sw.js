@@ -1,5 +1,5 @@
 // Offline cache. The version changes on every build so players get the newest game.
-const V = 'overclock-17966398386029315';
+const V = 'overclock-1796640391800765';
 const FILES = ['./', 'index.html', 'art.js', 'art_ui.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'}))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
