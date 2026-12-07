@@ -170,6 +170,24 @@ tr.me td{background:#123048} tr.me td.nm::after{content:" ◂";color:var(--cy)}
 #addForm input{flex:1}
 .pause{text-align:center;width:calc(var(--u)*200)}
 [hidden]{display:none!important}
+/* v23: install / infection bars, card colours, alerts, bytes, roulette */
+.bar i{background:repeating-linear-gradient(115deg,#3ff0e0 0 calc(var(--u)*3),#1fb5c4 calc(var(--u)*3) calc(var(--u)*5))}
+#boss .bar i{background:repeating-linear-gradient(115deg,#ff4a3a 0 calc(var(--u)*3),#a8201a calc(var(--u)*3) calc(var(--u)*5))}
+.card.weapon{box-shadow:inset 0 0 0 var(--u) #2fd8e8,inset 0 0 calc(var(--u)*12) rgba(47,216,232,.22)}
+.card.comp{box-shadow:inset 0 0 0 var(--u) #a64be0,inset 0 0 calc(var(--u)*12) rgba(166,75,224,.25)}
+.card.ready{box-shadow:inset 0 0 0 var(--u) #f0a020,inset 0 0 calc(var(--u)*12) rgba(240,160,32,.28)}
+.stars{display:flex;gap:calc(var(--u)*1);justify-content:center}
+.card{position:relative}
+.card .new{position:absolute;right:calc(var(--u)*-3);top:calc(var(--u)*-4)}
+#alert{position:absolute;left:50%;top:calc(var(--u)*52);transform:translateX(-50%);width:calc(var(--u)*150);pointer-events:none;animation:pop 200ms var(--ease-out)}
+#stage.portrait #alert{top:calc(var(--u)*100)}
+.bytes{display:flex;gap:calc(var(--u)*2);align-items:center;justify-content:flex-end;font-size:calc(var(--u)*7);color:var(--yel)}
+.logoimg{display:block;margin:0 auto;width:calc(var(--u)*150);image-rendering:auto}
+.overimg{display:block;margin:0 auto;width:calc(var(--u)*130)}
+.roul{text-align:center;width:calc(var(--u)*220)}
+.roul canvas{width:calc(var(--u)*154);height:calc(var(--u)*150);margin:calc(var(--u)*5) auto;cursor:default}
+.roul .row{margin-top:calc(var(--u)*5)}
+.evoimg{display:block;margin:calc(var(--u)*8) auto;image-rendering:auto}
 html,body{overscroll-behavior:none}
 canvas{touch-action:none;-webkit-touch-callout:none}
 .pbtn{pointer-events:auto;display:flex;gap:calc(var(--u)*2);align-items:center;justify-content:center;width:calc(var(--u)*13);height:calc(var(--u)*13);
@@ -244,7 +262,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   <div id="hud" hidden>
     <div class="hp tl"><button class="pbtn" data-act="pausebtn" aria-label="Pausa"><i></i><i></i></button><div id="hearts"></div><div id="shield" class="shield" hidden></div></div>
     <div class="hp tc"><span class="lv">NV. <b id="lv">1</b></span><div class="bar"><i id="xp"></i></div></div>
-    <div class="hp tr"><span class="lbl">Puntos</span><b id="score" class="score">0</b><span id="time" class="time">0:00</span></div>
+    <div class="hp tr"><span class="lbl">Puntos</span><b id="score" class="score">0</b><span id="time" class="time">0:00</span><div class="bytes"><span id="coinIco"></span><span id="bytes">0</span></div></div>
     <div id="hudBottom">
       <div class="hp bl"><span id="zoneIco"></span><div><span class="lbl">Zona <span id="zoneN">1</span></span><b id="zone"></b></div></div>
       <div class="hp bc" id="weapBar"></div>
@@ -252,10 +270,11 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
     </div>
     <div id="boss" hidden><span id="bossName">Rootkit</span><div class="bar"><i id="bossHp"></i></div></div>
     <div id="toast"></div>
+    <img id="alert" alt="" hidden>
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v21</span>
+    <span class="ver" id="ver">v23</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -289,6 +308,15 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
       <h2 id="upTitle">Elige una mejora</h2>
       <p class="sub" id="upSub"></p>
       <div id="cards" class="cards"></div>
+    </div>
+  </section>
+
+  <section class="screen" id="roulette" hidden>
+    <div class="panel roul">
+      <h2 id="rouTitle">Placa base</h2>
+      <p class="sub" id="rouSub"></p>
+      <div id="rouBox"></div>
+      <div class="row"><button class="btn primary" data-act="rounext" id="rouBtn">Continuar</button></div>
     </div>
   </section>
 
@@ -344,18 +372,24 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
 </div>
 
 <script src="art.js"></script>
+<script src="art_ui.js"></script>
 <script type="module">
 'use strict';
 // Sprites drawn by the user (tools/extract_art.py -> art.js). Anything missing falls back to the built-in pixel art.
 const IMG = {};
-await Promise.all(Object.entries(window.ART || {}).map(([k, src]) => new Promise(done => {
+const AK = window.ART_K || 1; // art detail: pixels of the sprite per game pixel (2 = HD)
+await Promise.all(Object.entries(Object.assign({}, window.ART, window.ART_UI)).map(([k, src]) => new Promise(done => {
   const im = new Image();
-  im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); IMG[k] = c; done(); };
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); c.k = AK; IMG[k] = c; done(); };
   im.onerror = done; im.src = src;
 })));
 let W = 480, H = 270; const T = 16; // W and H change in vertical (portrait) phone mode
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('game'), cx = cv.getContext('2d');
+// Render quality: RS = canvas pixels per game pixel. 2 = HD (sharper), 1 = light mode for slow devices. Auto-drops to 1 if the game stutters.
+let RS = 1;
+try { const q = new URLSearchParams(location.search).get('q') || localStorage.getItem('ovc_q'); RS = q ? Math.max(1, Math.min(AK, +q || 1)) : (AK >= 2 && Math.min(screen.width, screen.height) * (devicePixelRatio || 1) >= 600 ? 2 : 1); } catch (e) { RS = AK >= 2 ? 2 : 1; }
+const snap = v => Math.round(v * RS) / RS; // snap to a device pixel so sprites stay crisp
 cx.imageSmoothingEnabled = false;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -378,7 +412,7 @@ function makeSprite(rows, over = {}) {
   return c;
 }
 function silhouette(src, col = '#fff') {
-  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.k = src.k || 1;
   const g = c.getContext('2d'); g.drawImage(src, 0, 0);
   g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height);
   return c;
@@ -604,7 +638,8 @@ for (const k in ICON_ROWS) ICON[k] = IMG[k] || makeSprite(ICON_ROWS[k]);
 // Pixel image for the HTML layer, sized in game pixels × k
 function iconImg(canvas, k = 2) {
   const img = new Image(); img.src = canvas.toDataURL(); img.className = 'px'; img.alt = '';
-  img.style.width = `calc(var(--u) * ${canvas.width * k})`; img.style.height = `calc(var(--u) * ${canvas.height * k})`;
+  const ck = canvas.k || 1;
+  img.style.width = `calc(var(--u) * ${canvas.width / ck * k})`; img.style.height = `calc(var(--u) * ${canvas.height / ck * k})`;
   return img;
 }
 
@@ -697,6 +732,18 @@ const UPG = [
   {id:'av', name:'Antivirus', eff:'Arma: onda que daña a los virus cercanos', tip:'Escanea el sistema y elimina las amenazas que encuentra.', weapon:true},
   {id:'wifi', name:'Wifi', eff:'Arma: rayo que salta a los virus cercanos', tip:'Envía datos por el aire con ondas de radio, sin cables.', weapon:true},
 ];
+
+const MAXLV = 5;
+// "Overclock": weapon at max level + its component, delivered by the firmware chest a boss drops
+const EVOS = [
+  {id: 'liq', w: 'ven', c: 'dis', name: 'Refrigeración líquida', tip: 'El líquido evacúa más calor que el aire. Aspas más grandes que además frenan.'},
+  {id: 'fw', w: 'av', c: 'cpu', name: 'Cortafuegos', tip: 'Un muro que filtra el tráfico: borra los disparos que entran en él.'},
+  {id: 'fib', w: 'wifi', c: 'ssd', name: 'Fibra óptica', tip: 'Datos como luz: más alcance y más velocidad que el aire.'},
+  {id: 'multi', w: 'raf', c: 'cpu', name: 'Multinúcleo', tip: 'Varios núcleos trabajan a la vez: disparas en tres líneas.'},
+  {id: 'ray', w: 'esc', c: 'gpu', name: 'Trazado de rayos', tip: 'La gráfica sigue cada rayo de luz: los disparos atraviesan virus.'},
+  {id: 'turb', w: 'ven', c: 'psu', name: 'Turbina', tip: 'Más potencia: gira al doble de velocidad y empuja a los virus.'},
+];
+const evoReady = () => EVOS.filter(v => S.st[v.w] >= MAXLV && S.st[v.c] >= 1 && !S.evo[v.w]);
 
 const BIOMES = [
   {name:'Red local', tile:'red'}, {name:'Internet', tile:'internet'}, {name:'Nube', tile:'nube'}, {name:'Firewall', tile:'firewall'}, {name:'Mainframe', tile:'mainframe'},
@@ -832,7 +879,7 @@ function drawTile(b, sx, sy, h, tx, ty, clock) {
   const set = BIOMES[b].tile;
   if (IMG['tile.' + set + '0']) { // user's tiles: plain floor most of the time, variants now and then
     const v = h % 97 === 0 ? 3 : h % 61 === 0 ? 2 : h % 7 === 0 ? 1 : 0;
-    cx.drawImage(IMG['tile.' + set + v] || IMG['tile.' + set + '0'], sx, sy);
+    cx.drawImage(IMG['tile.' + set + v] || IMG['tile.' + set + '0'], sx, sy, T, T);
     return;
   }
   b = b % 4;
@@ -873,6 +920,8 @@ function makeVignette() {
   g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
 }
 let vignette = makeVignette();
+function setCanvasSize() { cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cx.imageSmoothingEnabled = RS < AK; cx.imageSmoothingQuality = 'low'; cv.style.imageRendering = RS > 1 ? 'auto' : 'pixelated'; }
+setCanvasSize();
 const spawnR = () => Math.max(280, Math.hypot(W, H) / 2 + 20); // just outside the screen
 
 /* =========================================================
@@ -884,7 +933,7 @@ function newGame() {
     mode: 'play', t: 0, pts: 0, kills: 0, correct: 0, asked: 0,
     p: {x: 0, y: 0, lives: 5, inv: 0, cd: 0, aim: 0, moving: false, walk: 0, muzzle: 0, shieldT: 0, shieldReady: false},
     st: {cpu: 0, gpu: 0, ram: 0, dis: 0, psu: 0, ssd: 0, raf: 0, esc: 0, ven: 0, av: 0, wifi: 0},
-    fanA: 0, avT: 2, wifiT: 1, zaps: [],
+    fanA: 0, avT: 2, wifiT: 1, zaps: [], evo: {}, fx: [], bytes: 0,
     level: 1, xp: 0, xpNext: 9, pending: 0,
     bossKills: 0, enemies: [], mines: [], corpses: [], bullets: [], ebul: [], gems: [], pickups: [], parts: [], rings: [], planes: [],
     spawnT: 2, waveT: 90, planeT: 25, shake: 0, hurtFlash: 0, biome: -1,
@@ -905,6 +954,7 @@ const escPellets = () => Math.min(13, 5 + 2 * S.st.esc);
 const shieldCd =() => Math.max(6, 20 - 3 * (S.st.dis - 1));
 const fanBlades = () => Math.min(6, 1 + S.st.ven);
 const fanDmg = () => 8 + 5 * S.st.ven;
+const fanRadius = () => S.evo.ven === 'liq' ? 38 : S.evo.ven === 'turb' ? 34 : 28;
 const avRadius = () => 50 + 12 * S.st.av;
 const avDelay = () => Math.max(1.6, 4 - .45 * S.st.av);
 const wifiTargets = () => 1 + S.st.wifi;
@@ -932,7 +982,7 @@ function startBoss(bt) {
   S.arena = {x: S.p.x, y: S.p.y, half};
   const a = Math.random() * Math.PI * 2, e = spawnEnemy(bt, a, half * .75);
   e.x = clamp(e.x, S.arena.x - half + e.r, S.arena.x + half - e.r); e.y = clamp(e.y, S.arena.y - half + e.r, S.arena.y + half - e.r);
-  sfx('boss'); S.p.inv = Math.max(S.p.inv, 2); toast('¡Arena cerrada! Derrota al jefe');
+  sfx('boss'); alertImg('ui.alert.intr'); S.p.inv = Math.max(S.p.inv, 2); toast('¡Arena cerrada! Derrota al jefe');
 }
 // Each boss killed retires one more early virus for good (the gusano goes first).
 const RETIRE_ORDER = ['gusano', 'adware', 'troyano', 'spyware'];
@@ -966,14 +1016,97 @@ const GEMCOL = {
   gusano: ['#5fd13a', '#2a6b1c', '#d6ffb0'], adware: ['#3a8cff', '#1c3f9a', '#c8e0ff'], spyware: ['#a64be0', '#4f1a7a', '#ecc8ff'],
   troyano: ['#e8382a', '#7a1410', '#ffc0b0'], gold: ['#ffd23c', '#c8861e', '#fff4b0'],
 };
+for (const k in GEMCOL) GEMCOL[k].key = {gusano: 'green', adware: 'blue', spyware: 'purple', troyano: 'red', gold: 'gold'}[k];
 const GEM_S = ['..c..', '.cwc.', 'cwccc', '.ccC.', '..C..'], GEM_B = ['...c...', '..ccc..', '.ccwcc.', 'cccwccc', '.cccCC.', '..cCC..', '...C...'];
+// Sprite centred on x,y (game pixels), optionally rotated
+function drawC(img, x, y, rot = 0, scale = 1) {
+  if (!img) return;
+  const w = img.width / (img.k || 1) * scale, h = img.height / (img.k || 1) * scale;
+  if (!rot) { cx.drawImage(img, snap(x - w / 2), snap(y - h / 2), w, h); return; }
+  cx.save(); cx.translate(x, y); cx.rotate(rot); cx.drawImage(img, -w / 2, -h / 2, w, h); cx.restore();
+}
 function drawGem(g, x, y) {
+  const spr = IMG['gem.' + (g.col || GEMCOL.gold).key + (g.big ? '.b' : '.s')];
+  if (spr) { drawC(spr, x, y); return; }
   const col = g.col || GEMCOL.gold, rows = g.big ? GEM_B : GEM_S, ox = x - (rows[0].length >> 1);
   for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
     const ch = rows[j][i]; if (ch === '.') continue;
     cx.fillStyle = ch === 'c' ? col[0] : ch === 'C' ? col[1] : col[2]; cx.fillRect(ox + i, y - (rows.length >> 1) + j, 1, 1);
   }
 }
+const addFx = (x, y, kind = 'expl', scale = 1) => S.fx.push({x, y, kind, scale, t: 0});
+const FX_N = {expl: 4, smoke: 4, spark: 3};
+function dropPickup(kind, x, y) { S.pickups.push({x, y, z: 0, age: 0, kind}); }
+function alertImg(key, ms = 1800) {
+  const el = $('alert'); if (!IMG[key]) return;
+  el.src = alertImg[key] || (alertImg[key] = IMG[key].toDataURL()); el.hidden = false;
+  clearTimeout(alertImg.t); alertImg.t = setTimeout(() => el.hidden = true, ms);
+}
+function takePickup(k) {
+  const p = S.p; k.dead = true;
+  if (k.kind === 'coin') { S.bytes++; S.pts += 25; sfx('gem'); return; }
+  sfx('pick');
+  if (k.kind === 'bus') { for (const g of S.gems) g.pull = true; toast('Bus de datos: toda la XP viaja hacia ti'); }
+  else if (k.kind === 'emp') {
+    toast('¡Pulso EMP!'); S.shake = 9; S.ebul = []; S.mines = [];
+    S.rings.push({x: p.x, y: p.y, r: 8, life: .5, max: .5, grow: 500, col: '#3ff0e0'});
+    for (const e of S.enemies) if (Math.abs(e.x - p.x) < W / 2 + 10 && Math.abs(e.y - p.y) < H / 2 + 10) { addFx(e.x, e.y, 'spark'); hitEnemy(e, e.boss ? e.max * .12 : 1e9); }
+  } else if (k.kind === 'fw') openChest();
+  else {
+    if (p.lives < 5) { p.lives++; toast('Batería SAI: +1 vida'); } else { S.pts += 250; toast('Vidas al máximo · +250'); }
+    S.rings.push({x: k.x, y: k.y, r: 4, life: .35, max: .35, grow: 60, col: '#5fd13a'});
+  }
+}
+
+/* Firmware chest: evolves a weapon if one is ready, otherwise spins the motherboard */
+function openChest() {
+  S.mode = 'roulette'; joy = aimJoy = null;
+  const ready = evoReady(), v = ready.length ? pick(ready) : null;
+  if (v) {
+    S.evo[v.w] = v.id; sfx('level');
+    $('rouTitle').textContent = '¡Overclock!'; $('rouSub').textContent = v.name + '. ' + v.tip;
+    const box = [IMG['evo.' + v.id], IMG['evo.' + v.id + '.fx']].filter(Boolean).map(c => { const im = iconImg(c, 2); im.className = 'evoimg'; return im; });
+    $('rouBox').replaceChildren(...box);
+    if (weapEls[v.w] && IMG['evo.' + v.id]) { const old = weapEls[v.w].querySelector('.px'); old.src = IMG['evo.' + v.id].toDataURL(); old.style.width = 'calc(var(--u) * 18)'; old.style.height = 'auto'; }
+    $('rouBtn').disabled = false; show('roulette'); return;
+  }
+  spinRoulette();
+}
+// 12 sockets around the robot, in clockwise order (pixels of the board image)
+const SOCKETS = [[72, 70], [126, 70], [180, 70], [234, 70], [234, 124], [234, 178], [234, 228], [180, 228], [126, 228], [72, 228], [72, 178], [72, 124]];
+function spinRoulette() {
+  const owned = UPG.filter(u => S.st[u.id] > 0 && S.st[u.id] < MAXLV);
+  const items = SOCKETS.map((_, i) => owned.length ? owned[i % owned.length] : null);
+  const win = Math.floor(Math.random() * SOCKETS.length), prize = items[win], bytes = 10 + Math.floor(Math.random() * 21);
+  const c = document.createElement('canvas'), board = IMG.roulette;
+  c.width = board ? board.width : 308; c.height = board ? board.height : 300;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  $('rouTitle').textContent = 'Placa base'; $('rouSub').textContent = 'La señal de reloj (CLK) recorre los zócalos…';
+  $('rouBox').replaceChildren(c); $('rouBtn').disabled = true; show('roulette'); S.spinning = true;
+  const total = 36 + win, t0 = performance.now(), game = S; let lastI = -1;
+  (function step(now) {
+    if (game !== S) return;
+    const k = Math.min(1, (now - t0) / 2600), n = Math.floor(total * (1 - Math.pow(1 - k, 3))), i = n % SOCKETS.length;
+    g.clearRect(0, 0, c.width, c.height); if (board) g.drawImage(board, 0, 0);
+    SOCKETS.forEach(([x, y], j) => {
+      const u = items[j], ic = u ? ICON[u.id] : IMG.coin;
+      if (j === i) { g.fillStyle = 'rgba(63,240,224,.55)'; g.fillRect(x - 21, y - 21, 42, 42); g.strokeStyle = '#e8ffff'; g.lineWidth = 3; g.strokeRect(x - 21, y - 21, 42, 42); }
+      if (ic) { const f = Math.min(30 / ic.width, 30 / ic.height); g.drawImage(ic, x - ic.width * f / 2, y - ic.height * f / 2, ic.width * f, ic.height * f); }
+    });
+    if (i !== lastI) { lastI = i; sfx('gem'); }
+    if (k < 1) { requestAnimationFrame(step); return; }
+    S.bytes += bytes; S.pts += bytes * 25;
+    if (prize) { S.st[prize.id]++; $('rouSub').textContent = `${prize.name} sube a nivel ${S.st[prize.id]} · +${bytes} bytes`; }
+    else $('rouSub').textContent = `+${bytes} bytes`;
+    sfx('level'); S.spinning = false; $('rouBtn').disabled = false; $('rouBtn').focus({preventScroll: true});
+  })(t0);
+}
+function closeChest() {
+  if (S.spinning) return;
+  S.mode = 'play'; S.p.inv = Math.max(S.p.inv, 1); show(null);
+  if (S.pending > 0) openQuestion();
+}
+
 function killEnemy(e) {
   const d = ETYPES[e.type];
   S.kills++; S.pts += d.score;
@@ -986,8 +1119,12 @@ function killEnemy(e) {
     const gone = RETIRE_ORDER[S.bossKills]; S.bossKills++;
     if (gone) setTimeout(() => toast('Ya no saldrán más ' + ETYPES[gone].name.toLowerCase() + 's'), 2000);
     for (let i = 0; i < 14; i++) S.gems.push({x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 5, big: true, age: 0, col: GEMCOL.gold});
-    S.pickups.push({x: e.x, y: e.y, z: 0, age: 0});
+    dropPickup('fw', e.x, e.y);
+    for (let i = 0; i < 5; i++) addFx(e.x + rand(-18, 18), e.y + rand(-18, 18), 'expl', i ? .8 : 1.3);
+    alertImg('ui.victory', 2000);
   } else {
+    const r = Math.random(), kind = r < .005 ? 'bus' : r < .008 ? 'emp' : r < .014 ? 'sai' : r < .07 ? 'coin' : null;
+    if (kind && S.mode === 'play') dropPickup(kind, e.x + rand(-6, 6), e.y + rand(-6, 6));
     const xv = Math.round(d.xp * (1 + S.t / 300)); // tougher virus (and later in the game) = richer orb
     S.gems.push({x: e.x, y: e.y, v: xv, big: d.xp >= 5, age: 0, col: GEMCOL[e.type] || GEMCOL.gold});
   }
@@ -1015,6 +1152,7 @@ function fire() {
     const a = base + i * spread, s = bulletSpd();
     S.bullets.push({x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: bulletLife(), dmg: damage()});
   }
+  if (S.evo.raf) for (const off of [-.35, .35]) S.bullets.push({x: ox, y: oy, vx: Math.cos(p.aim + off) * bulletSpd(), vy: Math.sin(p.aim + off) * bulletSpd(), life: bulletLife(), dmg: damage() * .8});
   p.muzzle = .05; sfx('shoot');
 }
 function hitEnemy(e, dmg) {
@@ -1025,26 +1163,37 @@ function hitEnemy(e, dmg) {
 function weapons(dt, E) {
   const p = S.p, st = S.st;
   if (st.ven) { // fan blades orbit the player
-    S.fanA += dt * 3.4; const n = fanBlades();
+    const ev = S.evo.ven, R = fanRadius();
+    S.fanA += dt * (ev === 'turb' ? 7 : 3.4); const n = ev ? 6 : fanBlades();
     for (let i = 0; i < n; i++) {
-      const a = S.fanA + i / n * Math.PI * 2, bx = p.x + Math.cos(a) * 28, by = p.y - 3 + Math.sin(a) * 28;
+      const a = S.fanA + i / n * Math.PI * 2, bx = p.x + Math.cos(a) * R, by = p.y - 3 + Math.sin(a) * R;
       for (const e of E) {
         if (e.hp <= 0 || (e.venT || 0) > S.t) continue;
         const dx = e.x - bx, dy = e.y - by, rr = e.r + 5;
-        if (dx * dx + dy * dy < rr * rr) { e.venT = S.t + .35; hitEnemy(e, fanDmg()); sfx('hit'); }
+        if (dx * dx + dy * dy < rr * rr) {
+          e.venT = S.t + .35;
+          if (ev === 'liq') e.slowT = 1.5;
+          if (ev === 'turb' && !e.boss) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.x += (e.x - p.x) / d * 14; e.y += (e.y - p.y) / d * 14; }
+          hitEnemy(e, fanDmg() * (ev ? 1.8 : 1)); sfx('hit');
+        }
       }
     }
   }
   if (st.av && (S.avT -= dt) <= 0) { // antivirus pulse
-    S.avT = avDelay(); const R = avRadius();
-    for (const e of E) { const dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy < (R + e.r) ** 2) hitEnemy(e, 15 + 12 * st.av); }
+    S.avT = avDelay(); const R = avRadius() * (S.evo.av ? 1.4 : 1);
+    for (const e of E) { const dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy < (R + e.r) ** 2) hitEnemy(e, (15 + 12 * st.av) * (S.evo.av ? 1.8 : 1)); }
+    if (S.evo.av) S.wallT = .6;
     S.rings.push({x: p.x, y: p.y - 3, r: 6, life: .3, max: .3, grow: R / .3, col: '#5fd13a'}); sfx('shield');
   }
+  if (S.evo.av) { // firewall: enemy bullets die at the wall
+    S.wallT = Math.max(0, (S.wallT || 0) - dt); const R = avRadius() * .9;
+    S.ebul = S.ebul.filter(b => Math.hypot(b.x - p.x, b.y - p.y) > R);
+  }
   if (st.wifi && (S.wifiT -= dt) <= 0) { // wifi zap hits the nearest viruses
-    const near = E.filter(e => e.hp > 0).map(e => ({e, d: Math.hypot(e.x - p.x, e.y - p.y)})).filter(o => o.d < 150).sort((a, b) => a.d - b.d).slice(0, wifiTargets());
+    const near = E.filter(e => e.hp > 0).map(e => ({e, d: Math.hypot(e.x - p.x, e.y - p.y)})).filter(o => o.d < (S.evo.wifi ? 220 : 150)).sort((a, b) => a.d - b.d).slice(0, wifiTargets() + (S.evo.wifi ? 4 : 0));
     if (near.length) {
-      S.wifiT = wifiDelay(); let fx = p.x, fy = p.y - 6;
-      for (const {e} of near) { S.zaps.push({x1: fx, y1: fy, x2: e.x, y2: e.y, life: .14}); fx = e.x; fy = e.y; hitEnemy(e, 14 + 8 * st.wifi); }
+      S.wifiT = wifiDelay() * (S.evo.wifi ? .7 : 1); let fx = p.x, fy = p.y - 6;
+      for (const {e} of near) { S.zaps.push({x1: fx, y1: fy, x2: e.x, y2: e.y, life: .14}); fx = e.x; fy = e.y; hitEnemy(e, (14 + 8 * st.wifi) * (S.evo.wifi ? 1.8 : 1)); }
       sfx('hit');
     } else S.wifiT = .2;
   }
@@ -1083,7 +1232,7 @@ function update(dt) {
       S.escT = escDelay(); const n = escPellets(), ox = p.x + Math.cos(p.aim) * 11, oy = p.y - 3 + Math.sin(p.aim) * 11;
       for (let i = 0; i < n; i++) {
         const a = p.aim + (i / (n - 1) - .5) * .9 + rand(-.04, .04), s = bulletSpd() * rand(.8, 1);
-        S.bullets.push({x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .32, dmg: damage() * .9});
+        S.bullets.push({x: ox, y: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: S.evo.esc ? .6 : .32, dmg: damage() * .9, hits: S.evo.esc ? new Set() : null});
       }
       p.muzzle = .1; S.shake = Math.max(S.shake, 1.5); sfx('hurt');
     }
@@ -1102,7 +1251,7 @@ function update(dt) {
   }
   S.waveT -= dt;
   if (S.waveT <= 0) {
-    S.waveT = 80; toast('¡Oleada de virus!');
+    S.waveT = 80; toast('¡Oleada de virus!'); alertImg('ui.alert.ddos');
     const n = 12 + Math.floor(S.t / 22), type0 = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano', type = retired(type0) ? pickType() : type0;
     for (let i = 0; i < n; i++) spawnEnemy(type, i / n * Math.PI * 2, spawnR() - 20);
   }
@@ -1113,7 +1262,9 @@ function update(dt) {
   for (const e of E) {
     let dx = p.x - e.x, dy = p.y - e.y; const d = Math.hypot(dx, dy) || 1;
     dx /= d; dy /= d;
-    let vx = dx * e.spd, vy = dy * e.spd;
+    e.slowT = Math.max(0, (e.slowT || 0) - dt);
+    const sp2 = e.spd * (e.slowT > 0 ? .55 : 1);
+    let vx = dx * sp2, vy = dy * sp2;
     if (e.type === 'spyware') {
       e.dirS = e.dirS ?? (e.id % 2 ? 1 : -1);
       if (d < 95) { vx = -dx * e.spd * .9; vy = -dy * e.spd * .9; } // too close: backs off
@@ -1168,7 +1319,7 @@ function update(dt) {
       }
       if (e.type === 'botnet') { // second attack: red lightning fan
         e.rayT = (e.rayT ?? 2.5) - dt;
-        if (e.rayT <= 0) { e.rayT = 4.5; e.atkT = .4; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .2) * 90, vy: Math.sin(a0 + i * .2) * 90, life: 4, col: '#ff4a3a'}); }
+        if (e.rayT <= 0) { e.rayT = 4.5; e.atkT = .4; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .2) * 90, vy: Math.sin(a0 + i * .2) * 90, life: 4, col: '#ff4a3a', spr: 'bul.bolt'}); }
       }
       if (e.hp < e.max * .5) { // phase 2 (below half life): every boss gets angrier
         if (!e.enraged) {
@@ -1192,7 +1343,7 @@ function update(dt) {
   for (const m of S.mines) {
     m.age += dt;
     if (m.age > 1 && p.inv <= 0 && S.mode === 'play' && Math.hypot(p.x - m.x, p.y - m.y) < 10) {
-      m.age = 99; burst(m.x, m.y, ['#f07a1e', '#ffd23c', '#c8281e'], 16, 90);
+      m.age = 99; addFx(m.x, m.y, 'expl', .7); addFx(m.x, m.y - 6, 'smoke'); burst(m.x, m.y, ['#f07a1e', '#ffd23c', '#c8281e'], 16, 90);
       S.rings.push({x: m.x, y: m.y, r: 3, life: .35, max: .35, grow: 80}); S.shake = Math.max(S.shake, 4); sfx('kill'); hurtPlayer();
     }
   }
@@ -1202,7 +1353,7 @@ function update(dt) {
     for (const m of S.slams) {
       m.t -= dt;
       if (m.t <= 0) {
-        burst(m.x, m.y, ['#ff4a3a', '#f07a1e', '#ffd23c'], 22, 110); S.rings.push({x: m.x, y: m.y, r: 3, life: .4, max: .4, grow: 120}); S.shake = Math.max(S.shake, 6); sfx('kill');
+        addFx(m.x, m.y, 'expl'); burst(m.x, m.y, ['#ff4a3a', '#f07a1e', '#ffd23c'], 22, 110); S.rings.push({x: m.x, y: m.y, r: 3, life: .4, max: .4, grow: 120}); S.shake = Math.max(S.shake, 6); sfx('kill');
         if (p.inv <= 0 && S.mode === 'play' && Math.hypot(p.x - m.x, p.y - m.y) < 30) hurtPlayer();
       }
     }
@@ -1228,10 +1379,11 @@ function update(dt) {
   for (const b of S.bullets) {
     b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     for (const e of E) {
-      if (e.hp <= 0) continue;
+      if (e.hp <= 0 || (b.hits && b.hits.has(e.id))) continue;
       const dx = e.x - b.x, dy = e.y - b.y, rr = e.r + 3;
       if (dx * dx + dy * dy < rr * rr) {
-        e.hp -= b.dmg; e.flash = .07; b.life = 0;
+        e.hp -= b.dmg; e.flash = .07; if (b.hits) b.hits.add(e.id); else b.life = 0;
+        if (Math.random() < .25) addFx(b.x, b.y, 'spark', .5);
         const k = e.boss ? .5 : 3; e.x += b.vx / bulletSpd() * k; e.y += b.vy / bulletSpd() * k;
         burst(b.x, b.y, ['#ffd23c', '#f4ecd8'], 3, 40); sfx('hit');
         if (e.hp <= 0) killEnemy(e);
@@ -1255,28 +1407,28 @@ function update(dt) {
   for (const g of S.gems) {
     g.age += dt;
     const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy);
-    if (d < mg && S.mode === 'play') { const s = 140 + (mg - d) * 4; g.x += dx / d * s * dt; g.y += dy / d * s * dt; }
+    if ((d < mg || g.pull) && S.mode === 'play') { const s = g.pull ? 420 : 140 + (mg - d) * 4; g.x += dx / d * s * dt; g.y += dy / d * s * dt; }
     if (d < 8 && S.mode === 'play') { g.dead = true; sfx('gem'); gainXp(g.v); }
   }
-  S.gems = S.gems.filter(g => !g.dead && g.age < 90);
+  S.gems = S.gems.filter(g => !g.dead && (g.age < 90 || g.pull));
   if (S.gems.length > 400) S.gems.splice(0, S.gems.length - 400);
 
   // planes and supply crates
   for (const pl of S.planes) {
     pl.x += pl.dir * 120 * dt;
-    if (!pl.dropped && (pl.dir > 0 ? pl.x >= pl.dropX : pl.x <= pl.dropX)) { pl.dropped = true; S.pickups.push({x: pl.x, y: pl.y, z: 42, age: 0}); }
+    if (!pl.dropped && (pl.dir > 0 ? pl.x >= pl.dropX : pl.x <= pl.dropX)) { pl.dropped = true; S.pickups.push({x: pl.x, y: pl.y, z: 42, age: 0, kind: 'crate'}); }
   }
   S.planes = S.planes.filter(pl => !pl.dropped || Math.abs(pl.x - p.x) < 420);
   for (const k of S.pickups) {
     if (k.z > 0) { k.z = Math.max(0, k.z - 16 * dt); continue; }
     k.age += dt;
-    if (S.mode === 'play' && Math.hypot(p.x - k.x, p.y - k.y) < 11) {
-      k.dead = true; sfx('pick');
-      if (p.lives < 5) { p.lives++; toast('+1 vida'); } else { S.pts += 250; toast('Vidas al máximo · +250'); }
-      S.rings.push({x: k.x, y: k.y, r: 4, life: .35, max: .35, grow: 60, col: '#c8281e'});
-    }
+    const dx = p.x - k.x, dy = p.y - k.y, d = Math.hypot(dx, dy);
+    if (k.kind === 'coin' && d < mg && d > 1) { k.x += dx / d * 150 * dt; k.y += dy / d * 150 * dt; }
+    if (S.mode === 'play' && d < 11) takePickup(k);
   }
-  S.pickups = S.pickups.filter(k => !k.dead && k.age < 35);
+  S.pickups = S.pickups.filter(k => !k.dead && (k.age < 35 || k.kind === 'fw'));
+  for (const f of S.fx) f.t += dt;
+  S.fx = S.fx.filter(f => f.t < FX_N[f.kind] * .08);
 
   for (const c of S.corpses) c.t += dt;
   S.corpses = S.corpses.filter(c => c.t < ANIM[c.type].die.length * .11);
@@ -1298,13 +1450,14 @@ function update(dt) {
 /* =========================================================
    RENDER
    ========================================================= */
+const pickIcon = kind => IMG[{bus: 'pk.bus', emp: 'pk.emp', sai: 'pk.sai', crate: 'pk.sai', fw: 'pk.fw', coin: 'coin'}[kind]] || SPR.heart;
 function shadow(x, y, w) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(x - w / 2 + 1, y, w - 2, 1); cx.fillRect(x - w / 2, y + 1, w, 1); cx.fillRect(x - w / 2 + 1, y + 2, w - 2, 1); }
 function ringPx(x, y, r, col) {
   cx.fillStyle = col; const n = Math.max(12, Math.floor(r * 1.6));
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; cx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); }
 }
 function drawSprite(img, x, y, flip = false, scale = 1) {
-  const w = img.width * scale, h = img.height * scale, dx = Math.round(x - w / 2), dy = Math.round(y - h);
+  const kk = img.k || 1, w = img.width / kk * scale, h = img.height / kk * scale, dx = snap(x - w / 2), dy = snap(y - h);
   if (flip) { cx.save(); cx.translate(dx + w, dy); cx.scale(-1, 1); cx.drawImage(img, 0, 0, w, h); cx.restore(); }
   else cx.drawImage(img, dx, dy, w, h);
 }
@@ -1316,8 +1469,9 @@ function render() {
   S.cam.x += (tx - S.cam.x) * .18; S.cam.y += (ty - S.cam.y) * .18;
   let shx = 0, shy = 0;
   if (S.shake > 0 && !reduceMotion) { shx = rand(-1, 1) * S.shake * .4; shy = rand(-1, 1) * S.shake * .4; }
-  const camX = Math.round(S.cam.x + shx), camY = Math.round(S.cam.y + shy);
-  const X = x => Math.round(x - camX), Y = y => Math.round(y - camY);
+  cx.setTransform(RS, 0, 0, RS, 0, 0);
+  const camX = snap(S.cam.x + shx), camY = snap(S.cam.y + shy);
+  const X = x => snap(x - camX), Y = y => snap(y - camY);
 
   // ground
   const t0x = Math.floor(camX / T), t0y = Math.floor(camY / T);
@@ -1334,6 +1488,8 @@ function render() {
   for (const m of S.mines) {
     const mx = X(m.x), my = Y(m.y), armed = m.age > 1, on = Math.floor(clock * (armed ? 6 : 14)) % 2;
     if (m.age > 12 && Math.floor(clock * 10) % 2) continue; // about to vanish
+    const spr = IMG[armed && on ? 'mine.on' : 'mine.off'];
+    if (spr) { drawC(spr, mx, my); continue; }
     cx.fillStyle = '#120806'; cx.fillRect(mx - 5, my - 4, 10, 8);
     cx.fillStyle = armed ? '#7a1410' : '#4a4a52'; cx.fillRect(mx - 4, my - 3, 8, 6);
     cx.fillStyle = armed && on ? '#ff4a3a' : '#2e333b'; cx.fillRect(mx - 1, my - 1, 2, 2);
@@ -1348,19 +1504,20 @@ function render() {
     cx.fillStyle = 'rgba(255,74,58,.25)'; cx.beginPath(); cx.arc(sx, sy, 30 * k, 0, Math.PI * 2); cx.fill();
   }
 
-  // crates
+  // supply crates and dropped items
   for (const k of S.pickups) {
     const sx = X(k.x), sy = Y(k.y);
     shadow(sx, sy, Math.max(4, 11 - k.z / 6));
-    if (k.age > 30 && Math.floor(clock * 8) % 2) continue;
-    const cy2 = sy - Math.round(k.z);
+    if (k.age > 30 && k.kind !== 'fw' && Math.floor(clock * 8) % 2) continue;
+    const cy2 = sy - Math.round(k.z), bob = Math.round(Math.sin(clock * 5 + k.x) * 1.5);
+    if (k.kind !== 'crate') { drawC(pickIcon(k.kind), sx, cy2 - 6 + bob); continue; }
     if (k.z > 0) { // parachute
       cx.fillStyle = '#f4ecd8'; cx.fillRect(sx - 7, cy2 - 22, 15, 2); cx.fillRect(sx - 5, cy2 - 24, 11, 2);
       cx.fillStyle = '#c8281e'; cx.fillRect(sx - 1, cy2 - 24, 3, 4);
       cx.fillStyle = '#8a7d66'; cx.fillRect(sx - 6, cy2 - 20, 1, 9); cx.fillRect(sx + 6, cy2 - 20, 1, 9);
     }
     drawSprite(SPR.crate, sx, cy2);
-    if (k.z === 0) drawSprite(SPR.heart, sx, cy2 - 10 + Math.round(Math.sin(clock * 5) * 1.5));
+    if (k.z === 0) drawC(pickIcon('crate'), sx, cy2 - 14 + bob);
   }
 
   // enemies + player (sorted by y for overlap)
@@ -1380,14 +1537,21 @@ function render() {
 
   // weapons
   if (S.st.ven && S.mode !== 'dying' && S.mode !== 'over') {
-    const n = fanBlades();
+    const n = S.evo.ven ? 6 : fanBlades(), R = fanRadius();
+    if (S.evo.ven) { cx.globalAlpha = .45; drawC(IMG['evo.' + S.evo.ven + '.fx'], X(p.x), Y(p.y - 3), S.fanA, R * 2 / 48); cx.globalAlpha = 1; }
     for (let i = 0; i < n; i++) {
-      const a = S.fanA + i / n * Math.PI * 2, bx = X(p.x + Math.cos(a) * 28), by = Y(p.y - 3 + Math.sin(a) * 28);
-      if (ICON.ven && IMG.ven) { cx.save(); cx.translate(bx, by); cx.rotate(S.fanA * 3); cx.drawImage(IMG.ven, -IMG.ven.width / 2 | 0, -IMG.ven.height / 2 | 0); cx.restore(); continue; }
+      const a = S.fanA + i / n * Math.PI * 2, bx = X(p.x + Math.cos(a) * R), by = Y(p.y - 3 + Math.sin(a) * R);
+      if (ICON.ven && IMG.ven) { cx.save(); cx.translate(bx, by); cx.rotate(S.fanA * 3); { const vw = IMG.ven.width / AK, vh = IMG.ven.height / AK; cx.drawImage(IMG.ven, -vw / 2, -vh / 2, vw, vh); } cx.restore(); continue; }
       cx.fillStyle = '#120806'; cx.fillRect(bx - 4, by - 4, 8, 8);
       cx.fillStyle = '#3ff0e0'; cx.fillRect(bx - 3, by - 3, 6, 6);
       cx.fillStyle = '#127a74'; cx.fillRect(bx - 1, by - 1, 2, 2);
     }
+  }
+  if (S.evo.av && S.mode !== 'dying' && S.mode !== 'over') { // firewall bricks around you
+    const R = avRadius() * .9, n = Math.round(R / 9);
+    cx.globalAlpha = S.wallT > 0 ? .95 : .5;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + clock * .5; drawC(IMG['evo.fw'], X(p.x + Math.cos(a) * R), Y(p.y - 3 + Math.sin(a) * R), 0, .4); }
+    cx.globalAlpha = 1;
   }
   for (const z of S.zaps) {
     const segs = 6; let lx = X(z.x1), ly = Y(z.y1);
@@ -1395,7 +1559,7 @@ function render() {
       const t = i / segs, jx = i < segs ? rand(-3, 3) : 0, jy = i < segs ? rand(-3, 3) : 0;
       const nx = Math.round(X(z.x1 + (z.x2 - z.x1) * t) + jx), ny = Math.round(Y(z.y1 + (z.y2 - z.y1) * t) + jy);
       const steps = Math.max(Math.abs(nx - lx), Math.abs(ny - ly)) || 1;
-      for (let k = 0; k <= steps; k++) { const px = Math.round(lx + (nx - lx) * k / steps), py = Math.round(ly + (ny - ly) * k / steps); cx.fillStyle = '#ffd23c'; cx.fillRect(px - 1, py - 1, 2, 2); cx.fillStyle = '#fff8d0'; cx.fillRect(px, py, 1, 1); }
+      for (let k = 0; k <= steps; k++) { const px = Math.round(lx + (nx - lx) * k / steps), py = Math.round(ly + (ny - ly) * k / steps); cx.fillStyle = S.evo.wifi ? '#3ff0e0' : '#ffd23c'; cx.fillRect(px - 1, py - 1, S.evo.wifi ? 3 : 2, S.evo.wifi ? 3 : 2); cx.fillStyle = '#fff8d0'; cx.fillRect(px, py, 1, 1); }
       lx = nx; ly = ny;
     }
   }
@@ -1403,12 +1567,15 @@ function render() {
   // bullets
   for (const b of S.bullets) {
     const sx = X(b.x), sy = Y(b.y), tx3 = Math.round(b.vx / bulletSpd() * 3), ty3 = Math.round(b.vy / bulletSpd() * 3);
+    if (b.hits) { cx.fillStyle = '#a64be0'; cx.fillRect(sx - tx3 * 2 - 1, sy - ty3 * 2 - 1, 3, 3); cx.fillStyle = '#ecc8ff'; cx.fillRect(sx - 2, sy - 2, 4, 4); continue; }
     cx.fillStyle = '#127a74'; cx.fillRect(sx - tx3 - 1, sy - ty3 - 1, 2, 2);
     cx.fillStyle = '#3ff0e0'; cx.fillRect(sx - 2, sy - 1, 4, 3);
     cx.fillStyle = '#e8ffff'; cx.fillRect(sx - 1, sy, 2, 1);
   }
   for (const b of S.ebul) {
     const sx = X(b.x), sy = Y(b.y);
+    const spr = IMG[b.spr || (b.col === '#c070ff' ? 'bul.purple' : b.col === '#5fd13a' ? 'bul.green' : 'bul.red')];
+    if (spr) { drawC(spr, sx, sy, Math.atan2(b.vy, b.vx), b.spr ? .8 : .75); continue; }
     cx.fillStyle = b.col ? '#1f5a14' : '#7a1410'; cx.fillRect(sx - 3, sy - 3, 6, 6);
     cx.fillStyle = b.col || ((Math.floor(clock * 12) % 2) ? '#f07a1e' : '#c8281e'); cx.fillRect(sx - 2, sy - 2, 4, 4);
   }
@@ -1416,6 +1583,8 @@ function render() {
   // particles & rings
   for (const q of S.parts) { if (q.life < .1 && Math.floor(clock * 30) % 2) continue; cx.fillStyle = q.col; cx.fillRect(X(q.x), Y(q.y), q.sz, q.sz); }
   for (const r of S.rings) ringPx(X(r.x), Y(r.y), r.r, r.col || (r.life / r.max > .5 ? '#ffd23c' : '#f07a1e'));
+
+  for (const f of S.fx) drawC(IMG['fx.' + f.kind + (1 + Math.min(FX_N[f.kind] - 1, Math.floor(f.t / .08)))], X(f.x), Y(f.y), 0, f.scale);
 
   // planes fly above everything
   for (const pl of S.planes) {
@@ -1427,19 +1596,29 @@ function render() {
 
   // off-screen crate markers
   for (const k of S.pickups) {
+    if (k.kind === 'coin') continue;
     const sx = X(k.x), sy = Y(k.y);
     if (sx > 8 && sx < W - 8 && sy > 8 && sy < H - 8) continue;
     const mx = clamp(sx, 12, W - 12), my = clamp(sy, 30, H - 22);
-    if (Math.floor(clock * 4) % 2) drawSprite(SPR.heart, mx, my + 5);
+    if (Math.floor(clock * 4) % 2) drawC(pickIcon(k.kind), mx, my);
   }
 
   if (S.arena) { // arena walls: dim everything outside the square and draw a glowing border
     const A = S.arena, l = X(A.x - A.half), t = Y(A.y - A.half), r = X(A.x + A.half), b = Y(A.y + A.half), f = Math.floor(clock * 4) % 2;
     cx.fillStyle = 'rgba(2,4,14,.5)';
     cx.fillRect(0, 0, W, Math.max(0, t)); cx.fillRect(0, b, W, Math.max(0, H - b)); cx.fillRect(0, t, Math.max(0, l), b - t); cx.fillRect(r, t, Math.max(0, W - r), b - t);
+    const fh = IMG['fence.h'], fv = IMG['fence.v'], fc = IMG['fence.c'];
+    if (fh && fv && fc) { // barbed wire, tiled along the four sides
+      const hw = fh.width / AK, vh = fv.height / AK, cw = fc.width / AK;
+      for (let x = l; x < r; x += hw - 2) { drawC(fh, x + hw / 2, t - 3); drawC(fh, x + hw / 2, b + 3); }
+      for (let y = t; y < b; y += vh - 2) { drawC(fv, l - 3, y + vh / 2); drawC(fv, r + 3, y + vh / 2); }
+      for (const [x, y] of [[l, t], [r, t], [l, b], [r, b]]) drawC(fc, x, y, 0, Math.min(1, 18 / cw));
+    }
+    cx.globalAlpha = .6;
     cx.fillStyle = f ? '#ff4a3a' : '#c8281e'; cx.fillRect(l - 2, t - 2, r - l + 4, 2); cx.fillRect(l - 2, b, r - l + 4, 2); cx.fillRect(l - 2, t, 2, b - t); cx.fillRect(r, t, 2, b - t);
+    cx.globalAlpha = 1;
   }
-  cx.drawImage(vignette, 0, 0);
+  cx.imageSmoothingEnabled = true; cx.drawImage(vignette, 0, 0, W, H); cx.imageSmoothingEnabled = RS < AK;
 
   if (S.mode === 'play') for (const [j, c1, c2] of [[joy, '#c8281e', '#f07a1e'], [aimJoy, '#1a8fb0', '#3ff0e0']]) {
     if (!j) continue;
@@ -1469,8 +1648,8 @@ function drawPlayer(X, Y) {
   cx.save(); cx.translate(sx, sy - 3); cx.rotate(p.aim);
   if (SPR.gun) {
     if (Math.cos(p.aim) < 0) cx.scale(1, -1); // keep the gun upright when aiming left
-    cx.drawImage(SPR.gun, 1, -SPR.gun.height / 2 | 0);
-    if (p.muzzle > 0) { cx.fillStyle = '#3ff0e0'; cx.fillRect(SPR.gun.width + 1, -3, 4, 6); cx.fillStyle = '#e8ffff'; cx.fillRect(SPR.gun.width + 1, -1, 6, 2); }
+    const gw = SPR.gun.width / (SPR.gun.k || 1), gh = SPR.gun.height / (SPR.gun.k || 1); cx.drawImage(SPR.gun, 1, -gh / 2, gw, gh);
+    if (p.muzzle > 0) { cx.fillStyle = '#3ff0e0'; cx.fillRect(gw + 1, -3, 4, 6); cx.fillStyle = '#e8ffff'; cx.fillRect(gw + 1, -1, 6, 2); }
     cx.restore(); return;
   }
   cx.fillStyle = '#120806'; cx.fillRect(2, -2, 11, 5);
@@ -1498,6 +1677,10 @@ for (const u of UPG.filter(u => u.weapon)) {
   d.append(iconImg(ICON[u.id], 1), lock, pips); weapEls[u.id] = d; $('weapBar').append(d);
 }
 $('zoneIco').append(iconImg(ICON.pantalla, 1));
+if (IMG.coin) $('coinIco').append(iconImg(IMG.coin, .8));
+if (IMG['ui.logo']) { const im = iconImg(IMG['ui.logo'], 1); im.className = 'logoimg'; im.style.width = im.style.height = ''; im.alt = 'Overclock'; document.querySelector('h1.logo').replaceWith(im); }
+if (IMG['ui.gameover']) { const im = iconImg(IMG['ui.gameover'], 1); im.className = 'overimg'; im.style.width = im.style.height = ''; im.alt = 'Sistema caído'; document.querySelector('h2.dead').replaceWith(im); }
+if (IMG['ui.bg1']) $('menu').style.background = `linear-gradient(rgba(4,8,18,.35),rgba(4,8,18,.6)),url(${IMG['ui.bg1'].toDataURL()}) center/cover`;
 for (const u of UPG.filter(u => !u.weapon)) {
   const d = document.createElement('div'); d.className = 'st zero';
   d.append(iconImg(ICON[u.id], 1)); const b = document.createElement('span'); d.append(b);
@@ -1510,6 +1693,7 @@ function hud() {
   setIf('lives', p.lives, v => heartImgs.forEach((im, i) => im.src = i < v ? heartSrc : heartESrc));
   setIf('lv', S.level, v => $('lv').textContent = v);
   setIf('xp', Math.round(S.xp / S.xpNext * 100), v => $('xp').style.transform = `scaleX(${v / 100})`);
+  setIf('bytes', S.bytes, v => $('bytes').textContent = v);
   setIf('score', finalScore(), v => $('score').textContent = String(v).padStart(7, '0'));
   setIf('time', Math.floor(S.t), v => $('time').textContent = fmtTime(v));
   setIf('zone', S.biome, v => { $('zone').textContent = v >= 0 ? BIOMES[v].name : ''; $('zoneN').textContent = v >= 0 ? v + 1 : ''; });
@@ -1520,22 +1704,26 @@ function hud() {
   const shTxt = S.st.dis ? (p.shieldReady ? 'listo' : Math.ceil(p.shieldT) + 's') : '';
   setIf('shield', shTxt, v => { $('shield').hidden = !v; $('shield').classList.toggle('off', v !== 'listo'); $('shieldTxt').textContent = v; });
   const boss = S.enemies.find(e => e.boss);
-  setIf('bossName', boss ? boss.type : '', v => { if (v) $('bossName').textContent = ETYPES[v].name; });
+  setIf('bossName', boss ? boss.type : '', v => { if (v) $('bossName').textContent = 'Infección: ' + ETYPES[v].name; });
   setIf('boss', boss ? Math.ceil(boss.hp / boss.max * 100) : -1, v => { $('boss').hidden = v < 0; if (v >= 0) $('bossHp').style.transform = `scaleX(${v / 100})`; });
 }
 
 /* =========================================================
    SCREENS
    ========================================================= */
-const SCREENS = ['menu', 'question', 'upgrade', 'pause', 'over', 'rank'];
+const SCREENS = ['menu', 'question', 'upgrade', 'roulette', 'pause', 'over', 'rank'];
 let prevScreen = 'menu';
 function show(id) {
   SCREENS.forEach(s => $(s).hidden = s !== id);
-  $('hud').hidden = !(['play', 'question', 'upgrade', 'pause', 'dying'].includes(S.mode));
+  $('hud').hidden = !(['play', 'question', 'upgrade', 'roulette', 'pause', 'dying'].includes(S.mode));
   const btn = id && $(id).querySelector('.btn.primary, .opt'); if (btn) btn.focus({preventScroll: true});
 }
 
-function startGame() { newGame(); joy = aimJoy = null; show(null); sfx('level'); toast('Zona: ' + BIOMES[0].name); }
+function startGame() {
+  newGame(); joy = aimJoy = null; $('alert').hidden = true;
+  for (const id in weapEls) { const im = weapEls[id].querySelector('.px'), o = iconImg(ICON[id], 1); im.src = o.src; im.style.cssText = o.style.cssText; }
+  for (const k in hudCache) delete hudCache[k];
+  show(null); sfx('level'); toast('Zona: ' + BIOMES[0].name); }
 
 let curQ = null, answered = false;
 function openQuestion() {
@@ -1573,19 +1761,25 @@ function answer(btn) {
 }
 function openUpgrade() {
   S.mode = 'upgrade';
-  let pool = [...UPG].sort(() => Math.random() - .5);
+  let pool = UPG.filter(u => S.st[u.id] < MAXLV).sort(() => Math.random() - .5);
+  if (!pool.length) { S.pts += 500; S.p.lives = Math.min(5, S.p.lives + 1); nextAfterUpgrade('Todo al máximo: +1 vida'); return; }
   if (!UPG.some(u => u.weapon && S.st[u.id])) pool = [pool.find(u => u.weapon), ...pool.filter(u => u !== pool.find(w => w.weapon))];
   pool = pool.slice(0, curQ.ok ? 3 : 1);
   $('upTitle').textContent = curQ.ok ? 'Elige una mejora' : 'Mejora de consolación';
   $('upSub').textContent = curQ.ok ? '¿Qué componente quieres mejorar?' : 'La próxima vez tendrás 3 opciones si aciertas.';
   $('cards').replaceChildren(...pool.map((u, i) => {
-    const b = document.createElement('button'); b.className = 'card';
+    const b = document.createElement('button');
+    const evo = EVOS.find(v => !S.evo[v.w] && (v.w === u.id ? S.st[v.c] >= 1 : v.c === u.id && S.st[v.w] >= MAXLV));
+    b.className = 'card ' + (evo && S.st[evo.w] >= MAXLV - 1 ? 'ready' : u.weapon || EVOS.some(v => v.w === u.id) ? 'weapon' : 'comp');
     const nm = Object.assign(document.createElement('span'), {className: 'nm', textContent: u.name});
     const lv = Object.assign(document.createElement('span'), {className: 'lvl', textContent: `Nv ${S.st[u.id]} → ${S.st[u.id] + 1}`});
     const ef = Object.assign(document.createElement('span'), {className: 'eff', textContent: u.eff});
-    const tp = Object.assign(document.createElement('span'), {className: 'tip', textContent: u.tip});
+    const tp = Object.assign(document.createElement('span'), {className: 'tip', textContent: u.tip + (evo ? ` Overclock: ${evo.name} (${UPG.find(w => w.id === evo.w).name} nv ${MAXLV} + ${UPG.find(w => w.id === evo.c).name}).` : '')});
+    const stars = Object.assign(document.createElement('span'), {className: 'stars'});
+    for (let n = 0; n < MAXLV; n++) { const st = IMG[n < S.st[u.id] ? 'star.on' : n === S.st[u.id] ? (n === MAXLV - 1 && evo ? 'star.evo' : 'star.on') : 'star.off']; if (st) stars.append(iconImg(st, .8)); }
     const k = Object.assign(document.createElement('span'), {className: 'kbd', textContent: i + 1});
-    b.append(iconImg(ICON[u.id], 3), nm, lv, ef, tp, k);
+    b.append(iconImg(ICON[u.id], 3), nm, lv, stars, ef, tp, k);
+    if (!S.st[u.id] && IMG['tag.nuevo']) { const t = iconImg(IMG['tag.nuevo'], 1); t.classList.add('new'); b.append(t); }
     b.onclick = () => chooseUpgrade(u); return b;
   }));
   show('upgrade');
@@ -1593,10 +1787,13 @@ function openUpgrade() {
 function chooseUpgrade(u) {
   S.st[u.id]++;
   if (u.id === 'dis' && S.st.dis === 1) S.p.shieldReady = true;
+  nextAfterUpgrade(u.weapon && S.st[u.id] === 1 ? 'Nueva arma: ' + u.name : u.name + ' mejorada');
+}
+function nextAfterUpgrade(msg) {
   S.pending--;
   if (S.pending > 0) { openQuestion(); return; }
   S.mode = 'play'; S.p.inv = Math.max(S.p.inv, .8); show(null);
-  toast(u.weapon && S.st[u.id] === 1 ? 'Nueva arma: ' + u.name : u.name + ' mejorada');
+  toast(msg);
   if (S.level >= 5 && Math.floor(S.level / 5) > 0 && !S.bossDone[Math.floor(S.level / 5)]) {
     S.bossDone[Math.floor(S.level / 5)] = true;
     const bt = BOSS_ORDER[(Math.floor(S.level / 5) - 1) % BOSS_ORDER.length], bd = ETYPES[bt];
@@ -1734,6 +1931,7 @@ document.addEventListener('click', ev => {
   else if (a === 'rank') openRank();
   else if (a === 'back') { if (prevScreen === 'over') { S.mode = 'over'; show('over'); } else { S.mode = 'menu'; show('menu'); } }
   else if (a === 'qnext') openUpgrade();
+  else if (a === 'rounext') closeChest();
   else if (a === 'resume' || a === 'pausebtn') pauseToggle();
   else if (a === 'quit') { S.mode = 'menu'; newGame(); S.mode = 'menu'; show('menu'); }
   else if (a === 'copy') {
@@ -1762,7 +1960,8 @@ addEventListener('keydown', e => {
     else if (answered && (k === 'enter' || k === ' ')) { e.preventDefault(); openUpgrade(); }
   } else if (S.mode === 'upgrade' && k >= '1' && k <= '3') {
     const b = $('cards').children[+k - 1]; if (b) b.click();
-  } else if (S.mode === 'menu' && k === 'enter') { e.preventDefault(); startGame(); }
+  } else if (S.mode === 'roulette' && (k === 'enter' || k === ' ')) { e.preventDefault(); closeChest(); }
+  else if (S.mode === 'menu' && k === 'enter') { e.preventDefault(); startGame(); }
 });
 addEventListener('keyup', e => { const k = e.key.toLowerCase(), mk = ARROWS[k] || k; if (mk in keys) keys[mk] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy = aimJoy = null; if (S.mode === 'play') pauseToggle(); });
@@ -1817,7 +2016,7 @@ function applyLayout() {
   const nw = portrait ? 270 : 480, nh = portrait ? clamp(Math.round(270 * innerHeight / innerWidth), 440, 600) : 270;
   stage.classList.toggle('portrait', portrait);
   if (nw === W && nh === H) return;
-  W = nw; H = nh; cv.width = W; cv.height = H; cx.imageSmoothingEnabled = false; vignette = makeVignette();
+  W = nw; H = nh; setCanvasSize(); vignette = makeVignette();
   stage.style.setProperty('--w', W); stage.style.setProperty('--h', H);
 }
 function fit() {
@@ -1829,8 +2028,12 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 let last = performance.now();
+let fpsSum = 0, fpsN = 0;
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt;
+  if (RS > 1 && S.mode === 'play' && S.t > 3 && raw < .5) { // light mode: if the HD canvas runs under ~30 fps for 2 seconds, go back to 1x
+    fpsSum += raw; if (++fpsN >= 90) { if (fpsSum / fpsN > .033) { RS = 1; setCanvasSize(); try { localStorage.setItem('ovc_q', '1'); } catch (e) {} } fpsSum = 0; fpsN = 0; }
+  }
   if (S.mode === 'play' || S.mode === 'dying') update(dt);
   else if (S.mode === 'menu') { S.p.x += 14 * dt; S.p.y += 6 * dt; S.p.moving = true; S.p.walk += dt; S.p.aim = Math.sin(clock * .7) * .6; }
   render(); if (!$('hud').hidden) hud();
@@ -1838,7 +2041,7 @@ function frame(now) {
 }
 show('menu');
 requestAnimationFrame(frame);
-Object.assign(window, {dbg: {get S() { return S; }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, UPG, ETYPES, ANIM, IMG, Q}});
+Object.assign(window, {dbg: {get S() { return S; }, get RS() { return RS; }, setRS(v) { RS = v; setCanvasSize(); }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, openChest, dropPickup, UPG, ETYPES, ANIM, IMG, Q}});
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
