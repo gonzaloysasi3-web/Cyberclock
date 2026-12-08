@@ -285,7 +285,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v29</span>
+    <span class="ver" id="ver">v32</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -707,6 +707,30 @@ const Q = [
   {i:'raton', c:'Ratón', q:'¿Qué indican los DPI de un ratón?', a:'Su sensibilidad', w:['Su número de botones','La duración de su batería','Las veces que avisa al PC por segundo'], ex:'Con más DPI, el puntero recorre más pantalla moviendo el ratón la misma distancia.'},
   {i:'so', c:'Sistema operativo', q:'¿Qué es el sistema operativo?', a:'El programa que lo gestiona todo', w:['Una pieza dentro de la placa base','Un virus que entra por internet','Un tipo de memoria permanente'], ex:'El sistema operativo hace de intermediario entre tú, los programas y el hardware.'},
   {i:'so', c:'Sistema operativo', q:'¿Cuál de estos es un sistema operativo?', a:'Linux', w:['Excel','Intel','NVIDIA'], ex:'Windows, macOS, Linux, Android e iOS son sistemas operativos. Excel es un programa; Intel y NVIDIA, fabricantes.'},
+  {i:'torre', c:'Torre', q:'¿Qué suele haber en la parte delantera de la torre?', a:'El botón de encendido', w:['La pila de la placa base','La pasta térmica','El zócalo del procesador'], ex:'Delante o arriba están el botón de encendido y algunos puertos USB y de audio.'},
+  {i:'placa', c:'Placa base', q:'¿Dónde se enchufan los módulos de RAM?', a:'En ranuras de la placa base', w:['En la fuente de alimentación','En un puerto USB trasero','Dentro del disco duro'], ex:'La RAM va en ranuras largas junto al procesador. Encajan en una sola posición.'},
+  {i:'ram', c:'Memoria RAM', q:'¿En qué unidad se mide hoy la capacidad de la RAM de un PC?', a:'Gigabytes (GB)', w:['Gigahercios (GHz)','Vatios (W)','Pulgadas'], ex:'Un PC actual suele tener 8, 16 o 32 GB de RAM.'},
+  {i:'ram', c:'Memoria', q:'¿Cuál de estas cantidades es la más grande?', a:'1 terabyte', w:['1 gigabyte','1 megabyte','1 kilobyte'], ex:'De menor a mayor: kilobyte, megabyte, gigabyte, terabyte. Cada una es unas mil veces la anterior.'},
+  {i:'cpu', c:'Datos', q:'¿Cuál es la unidad más pequeña de información?', a:'El bit', w:['El byte','El píxel','El hercio'], ex:'Un bit es un 0 o un 1. Con 8 bits se forma un byte.'},
+  {i:'cpu', c:'Datos', q:'¿Cuántos bits tiene un byte?', a:'8', w:['2','10','100'], ex:'Un byte son 8 bits y permite representar 256 valores distintos.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Qué pieza mejorarías para jugar con más calidad gráfica?', a:'La tarjeta gráfica', w:['El teclado','La torre','El puerto Ethernet'], ex:'La GPU dibuja los fotogramas. Una más potente permite más calidad y más fps.'},
+  {i:'pantalla', c:'Pantalla', q:'¿Qué es un píxel?', a:'Cada punto que forma la imagen', w:['El cable que va al monitor','La luz de encendido','Un tipo de altavoz'], ex:'La imagen es una rejilla de puntos diminutos. Cada uno puede tener su propio color.'},
+  {i:'pantalla', c:'Pantalla', q:'¿En qué se mide el tamaño de un monitor?', a:'En pulgadas de diagonal', w:['En litros de volumen','En vatios de potencia','En gigabytes'], ex:'Se mide de una esquina a la opuesta. Una pulgada son 2,54 cm.'},
+  {i:'puertos', c:'Periféricos', q:'¿Cuál de estos es un periférico de entrada?', a:'El micrófono', w:['Los altavoces','La impresora','El proyector'], ex:'El micrófono mete sonido en el PC. Los otros tres sacan información.'},
+  {i:'puertos', c:'Periféricos', q:'¿Cuál de estos es de entrada y de salida a la vez?', a:'Una pantalla táctil', w:['Un teclado','Un altavoz','Un ratón'], ex:'La pantalla táctil muestra la imagen y además recibe tus toques.'},
+  {i:'puertos', c:'Redes', q:'¿Qué aparato reparte internet en casa?', a:'El router', w:['El monitor','La fuente','El disipador'], ex:'El router conecta tu red de casa con internet y reparte la conexión entre los aparatos.'},
+  {i:'puertos', c:'Redes', q:'¿Cómo se conecta un portátil a internet sin cables?', a:'Por wifi', w:['Por HDMI','Por VGA','Por PS/2'], ex:'El wifi usa ondas de radio. HDMI y VGA son para imagen; PS/2, para teclados antiguos.'},
+  {i:'so', c:'Seguridad', q:'¿Qué es un virus informático?', a:'Un programa que causa daño', w:['Una pieza rota de la placa','Un cable mal conectado','Polvo dentro de la torre'], ex:'Es software malicioso: se copia, roba datos o estropea archivos.'},
+  {i:'so', c:'Seguridad', q:'¿Qué contraseña es la más segura?', a:'Una larga y mezclada', w:['123456','Tu nombre y tu año','La palabra «contraseña»'], ex:'Cuanto más larga y variada, más cuesta adivinarla. Y mejor una distinta para cada sitio.'},
+  {i:'so', c:'Seguridad', q:'Un correo desconocido te pide tu contraseña. ¿Qué haces?', a:'No contestar ni pinchar', w:['Enviarla enseguida','Reenviarlo a tus amigos','Entrar en el enlace a mirar'], ex:'Se llama phishing: se hacen pasar por alguien de confianza para robarte los datos.'},
+  {i:'so', c:'Seguridad', q:'¿Para qué sirve hacer una copia de seguridad?', a:'Para recuperar tus archivos', w:['Para que el PC vaya más rápido','Para gastar menos luz','Para tener más wifi'], ex:'Si el disco falla o un virus cifra tus archivos, la copia los salva.'},
+  {i:'so', c:'Sistema operativo', q:'¿Qué sistema operativo usan muchos móviles?', a:'Android', w:['Photoshop','Chrome','Word'], ex:'Android e iOS son los sistemas de la mayoría de móviles. Los demás son programas.'},
+  {i:'so', c:'Hardware y software', q:'¿Cuál de estos es hardware?', a:'El teclado', w:['El navegador','Un videojuego','El antivirus'], ex:'Hardware es lo que se puede tocar. Software son los programas.'},
+  {i:'so', c:'Hardware y software', q:'¿Qué es el software?', a:'Los programas del ordenador', w:['Las piezas que se tocan','La caja de la torre','Los cables de la mesa'], ex:'El software son las instrucciones; el hardware, las piezas que las ejecutan.'},
+  {i:'psu', c:'Fuente de alimentación', q:'¿Qué hay que hacer antes de abrir un PC?', a:'Apagarlo y desenchufarlo', w:['Subir el volumen','Conectarlo a internet','Echarle agua al polvo'], ex:'Siempre sin corriente. Así te proteges tú y proteges los componentes.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Qué señal indica que un PC puede tener demasiado polvo?', a:'Hace más ruido y se calienta', w:['La pantalla se ve más grande','El teclado cambia de idioma','El disco gana capacidad'], ex:'El polvo tapa el aire: los ventiladores giran más rápido para compensar.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Cuál sirve para llevar archivos en el bolsillo?', a:'Una memoria USB', w:['La memoria RAM','La caché','La fuente'], ex:'El pendrive guarda datos sin corriente y se conecta por USB.'},
+  {i:'raton', c:'Ratón', q:'¿Qué hace la rueda del ratón?', a:'Desplazar la página', w:['Apagar el monitor','Subir la RAM','Enfriar la mano'], ex:'Sirve para subir y bajar, y muchas veces también se puede pulsar como botón.'},
 ];
 // Harder questions: 3 plausible wrong answers, shown with 4 options.
 const QH = [
@@ -734,6 +758,30 @@ const QH = [
   {i:'so', c:'Sistema operativo', q:'¿Qué es un controlador (driver)?', a:'Un programa que deja al sistema usar una pieza', w:['Un virus que controla el PC','Una pieza que mueve el ratón','Un tipo de memoria rápida'], ex:'El driver traduce las órdenes del sistema al idioma de cada dispositivo (gráfica, impresora, red...).'},
   {i:'so', c:'Sistema operativo', q:'¿Qué hace un antivirus?', a:'Detecta y elimina programas maliciosos', w:['Aumenta la velocidad de la CPU','Hace copias de la BIOS','Limpia el polvo de los ventiladores'], ex:'Compara los archivos con una lista de amenazas conocidas y vigila el comportamiento sospechoso.'},
   {i:'so', c:'Sistema operativo', q:'¿Qué es el «kernel» del sistema operativo?', a:'El núcleo que controla CPU, memoria y dispositivos', w:['Un programa de dibujo incluido','La pantalla de inicio de sesión','El antivirus del sistema'], ex:'El kernel es la parte más cercana al hardware. Reparte el tiempo de CPU y la memoria entre todos los programas.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué parte de la CPU hace las sumas y comparaciones?', a:'La ALU', w:['La unidad de control','La caché L3','El chipset'], ex:'ALU: unidad aritmético-lógica. La unidad de control decide qué instrucción toca.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué memoria es la más rápida?', a:'Los registros de la CPU', w:['La memoria RAM','Un SSD NVMe','La caché L3'], ex:'De más rápida a más lenta: registros, caché, RAM, SSD y disco duro.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué permite el multihilo (SMT o Hyper-Threading)?', a:'Que un núcleo atienda dos hilos', w:['Que el PC tenga dos placas base','Que la RAM no se borre','Que la CPU no se caliente'], ex:'El núcleo aprovecha sus huecos libres para avanzar otro hilo. No equivale a dos núcleos reales.'},
+  {i:'ram', c:'Memoria RAM', q:'¿Qué significa que la RAM trabaje en doble canal?', a:'La CPU accede a dos módulos a la vez', w:['Cada dato se guarda dos veces','El PC enciende dos pantallas','La RAM gasta el doble de luz'], ex:'Con dos módulos bien colocados se duplica el ancho de banda teórico.'},
+  {i:'ram', c:'Memoria', q:'¿Qué tipo de memoria es la ROM?', a:'De solo lectura, no se borra al apagar', w:['Volátil y muy rápida','La que usa la gráfica','Una copia en la nube'], ex:'ROM significa memoria de solo lectura. Las variantes flash actuales sí se pueden actualizar.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Qué hace desfragmentar un disco duro?', a:'Juntar los trozos de cada archivo', w:['Borrar los virus','Aumentar su capacidad','Enfriar el motor'], ex:'Ayuda en discos mecánicos. En un SSD no hace falta y solo lo desgasta.'},
+  {i:'placa', c:'Placa base', q:'¿Qué es un bus en un ordenador?', a:'Un camino por el que viajan datos', w:['Un tipo de virus','La caja de los discos','El motor del ventilador'], ex:'Los buses unen los componentes: por ejemplo PCIe, SATA o USB.'},
+  {i:'placa', c:'Placa base', q:'¿En qué ranura se instala normalmente la tarjeta gráfica?', a:'PCIe x16', w:['SATA','La ranura de RAM','El zócalo de la CPU'], ex:'La ranura PCIe x16 es la más larga y la que más datos mueve.'},
+  {i:'psu', c:'Fuente de alimentación', q:'¿Qué indica el sello 80 PLUS de una fuente?', a:'Que desperdicia poca energía', w:['Que da 80 vatios','Que dura 80 años','Que tiene 80 cables'], ex:'Certifica al menos un 80 % de eficiencia: menos energía convertida en calor.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿Qué es el POST?', a:'La revisión del hardware al arrancar', w:['La copia de seguridad semanal','El menú de apagado','La limpieza del disco'], ex:'Power-On Self-Test: antes de cargar el sistema se comprueba que lo básico responde.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿Para qué entrarías en la configuración de la UEFI?', a:'Para cambiar el orden de arranque', w:['Para escribir un documento','Para instalar un juego','Para cambiar el fondo de pantalla'], ex:'Se entra con una tecla al encender, a menudo Supr o F2.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Qué diferencia a una gráfica integrada?', a:'Comparte la RAM del equipo', w:['Tiene su propio ventilador grande','Siempre es más potente','Se conecta por USB'], ex:'La integrada va dentro del procesador y usa parte de la RAM como memoria de vídeo.'},
+  {i:'pantalla', c:'Pantalla', q:'¿Con qué tres colores forma la imagen un monitor?', a:'Rojo, verde y azul', w:['Rojo, amarillo y azul','Cian, magenta y amarillo','Blanco, negro y gris'], ex:'Es el modelo RGB, de luz. Las impresoras usan cian, magenta, amarillo y negro.'},
+  {i:'puertos', c:'Redes', q:'¿Qué hace un servidor DNS?', a:'Traduce nombres de web a direcciones IP', w:['Reparte la corriente','Elimina los virus','Comprime los vídeos'], ex:'Gracias al DNS escribes un nombre en vez de memorizar números.'},
+  {i:'puertos', c:'Redes', q:'¿Qué indica la «s» de HTTPS?', a:'Que la conexión va cifrada', w:['Que la página es más rápida','Que la web es del Estado','Que no tiene anuncios'], ex:'HTTPS cifra lo que envías. No garantiza que la web sea honrada.'},
+  {i:'puertos', c:'Redes', q:'¿Qué es una red LAN?', a:'Una red local, como la de casa', w:['Toda la red de internet','Un cable de vídeo','Un tipo de antivirus'], ex:'LAN une equipos cercanos. WAN cubre grandes distancias, como internet.'},
+  {i:'so', c:'Seguridad', q:'¿Qué diferencia a un gusano de otros virus?', a:'Se propaga solo por la red', w:['Solo borra fotos','Necesita que lo imprimas','Vive en el teclado'], ex:'Un gusano se copia de equipo en equipo sin que nadie abra nada.'},
+  {i:'so', c:'Seguridad', q:'¿Qué hace un cortafuegos (firewall)?', a:'Filtra las conexiones de la red', w:['Apaga el PC si se calienta','Borra archivos duplicados','Aumenta la velocidad del wifi'], ex:'Decide qué tráfico entra y sale según unas reglas.'},
+  {i:'so', c:'Seguridad', q:'¿Qué es la verificación en dos pasos?', a:'Pedir un segundo código además de la clave', w:['Escribir la contraseña dos veces','Tener dos antivirus','Reiniciar dos veces el PC'], ex:'Aunque te roben la contraseña, les falta el código de tu móvil o llave.'},
+  {i:'so', c:'Seguridad', q:'¿Qué se recomienda frente al ransomware?', a:'Copias de seguridad desconectadas', w:['Pagar cuanto antes','Borrar el antivirus','Usar la misma clave en todo'], ex:'Pagar no garantiza recuperar nada. Con una copia aparte restauras tus archivos.'},
+  {i:'so', c:'Seguridad', q:'¿Por qué conviene actualizar el sistema?', a:'Porque corrige fallos de seguridad', w:['Porque borra tus archivos viejos','Porque añade RAM','Porque limpia el ventilador'], ex:'Un fallo sin parchear es la puerta de entrada de muchos ataques.'},
+  {i:'so', c:'Sistema operativo', q:'¿Qué es un sistema de archivos?', a:'La forma de organizar los datos en el disco', w:['Una carpeta de documentos de texto','El armario donde va la torre','Un programa para comprimir'], ex:'Por ejemplo NTFS, ext4 o FAT32. Define cómo se guardan y localizan los archivos.'},
+  {i:'cpu', c:'Datos', q:'¿Cuánto es 101 en binario?', a:'5', w:['3','101','7'], ex:'1×4 + 0×2 + 1×1 = 5.'},
+  {i:'teclado', c:'Teclado', q:'¿Qué atajo suele copiar lo seleccionado en Windows?', a:'Ctrl + C', w:['Ctrl + V','Alt + F4','Ctrl + Z'], ex:'Ctrl+C copia, Ctrl+V pega, Ctrl+Z deshace y Alt+F4 cierra la ventana.'},
 ];
 let deck = [], deckH = [];
 function nextQuestion() {
@@ -1034,8 +1082,7 @@ function spawnEnemy(type, ang, dist) {
   if (!S.seen[type]) { S.seen[type] = true; if (!d.boss) toast('Nuevo virus: ' + d.name + ', ' + d.desc); }
   return e;
 }
-// Boss fight: the other viruses vanish when the boss arrives and only a few trickle in (see BOSS_MINIONS).
-const BOSS_MINIONS = 5, BOSS_SPAWN = 4; // most minions alive at once, seconds between each one
+// Boss fight: it is you against the boss. The other viruses vanish when it arrives and none come until it dies.
 // A square arena closes around you and the boss. The tougher the boss, the smaller the square (it shrinks a bit more on each repeat),
 // except the last one, the Hacker, which gets a big room because its attacks need space.
 const ARENA_HALF = {rootkit: 190, botnet: 175, zeroday: 160, hacker: 250};
@@ -1043,7 +1090,7 @@ function startBoss(bt) {
   const cyc = Math.floor((S.level / 5 - 1) / BOSS_ORDER.length), half = Math.max(115, ARENA_HALF[bt] - cyc * 12);
   S.arena = {x: S.p.x, y: S.p.y, half};
   for (const o of S.enemies) if (!o.boss) addFx(o.x, o.y, 'smoke');
-  S.enemies = S.enemies.filter(o => o.boss); S.mines = []; S.spawnT = BOSS_SPAWN;
+  S.enemies = S.enemies.filter(o => o.boss); S.mines = [];
   const a = Math.random() * Math.PI * 2, e = spawnEnemy(bt, a, half * .75);
   e.x = clamp(e.x, S.arena.x - half + e.r, S.arena.x + half - e.r); e.y = clamp(e.y, S.arena.y - half + e.r, S.arena.y + half - e.r);
   sfx('boss'); alertImg('ui.alert.intr'); S.p.inv = Math.max(S.p.inv, 2); toast('¡Arena cerrada! Derrota al jefe');
@@ -1173,19 +1220,26 @@ function closeChest() {
   if (S.pending > 0) openQuestion();
 }
 
-/* The enraged Hacker alternates two announced attacks: a rotating laser and a firewall grid */
-const WARN = 1.2, LASER_ON = 3.8, LASER_SPIN = .55, GRID_ON = .5, GRID_GAP = 80;
-function hackerSkill(e, dt) {
-  const p = S.p, A = S.arena, k = e.skill;
+/* Below half life every boss uses announced attacks: a rotating laser and/or a firewall grid. Each one is harder than the one before. */
+const WARN = 1.2, LASER_ON = 3.8, GRID_ON = .5;
+const SKILLS = { // boss number N has N beams; spin in radians per second
+  rootkit: {seq: ['laser'], beams: 1, spin: 1, rest: 4.5},
+  botnet: {seq: ['laser'], beams: 2, spin: .95, rest: 4.5},
+  zeroday: {seq: ['laser', 'grid'], beams: 3, spin: .9, gap: 95, waves: 1, rest: 4},
+  hacker: {seq: ['laser', 'grid'], beams: 4, spin: .85, gap: 80, waves: 2, rest: 3.5},
+};
+const beamAngles = (type, a) => Array.from({length: SKILLS[type].beams}, (_, i) => a + i * Math.PI * 2 / SKILLS[type].beams);
+function bossSkill(e, dt) {
+  const p = S.p, A = S.arena, k = e.skill, K = SKILLS[e.type];
   if (!k) {
     if ((e.skillT = (e.skillT ?? 1.5) - dt) > 0) return;
     e.skillN = (e.skillN || 0) + 1;
-    if (e.skillN % 2) { // laser: starts a quarter turn away from you and sweeps towards you
+    if (K.seq[(e.skillN - 1) % K.seq.length] === 'laser') { // laser: you start in the middle of a gap and the beams sweep towards you
       const dir = Math.random() < .5 ? 1 : -1;
-      e.skill = {kind: 'laser', t: 0, dir, a: Math.atan2(p.y - e.y, p.x - e.x) - dir * Math.PI / 2};
+      e.skill = {kind: 'laser', t: 0, dir, a: Math.atan2(p.y - e.y, p.x - e.x) - dir * Math.PI / K.beams};
       toast('¡Láser giratorio! Gira con él');
     } else {
-      e.skill = {kind: 'grid', t: 0, ox: rand(0, GRID_GAP), oy: rand(0, GRID_GAP), left: 2};
+      e.skill = {kind: 'grid', t: 0, gap: K.gap, ox: rand(0, K.gap), oy: rand(0, K.gap), left: K.waves};
       toast('¡Rejilla cortafuegos! Ponte en un hueco');
     }
     sfx('shield'); return;
@@ -1193,20 +1247,20 @@ function hackerSkill(e, dt) {
   k.t += dt;
   if (k.t < WARN) return;
   if (k.kind === 'laser') {
-    k.a += k.dir * LASER_SPIN * dt;
-    for (const off of [0, Math.PI]) { // two opposite beams
-      const ux = Math.cos(k.a + off), uy = Math.sin(k.a + off), dx = p.x - e.x, dy = p.y - 3 - e.y;
+    k.a += k.dir * K.spin * dt;
+    for (const a of beamAngles(e.type, k.a)) {
+      const ux = Math.cos(a), uy = Math.sin(a), dx = p.x - e.x, dy = p.y - 3 - e.y;
       if (dx * ux + dy * uy > 0 && Math.abs(dx * uy - dy * ux) < 6) hurtPlayer(DMG.laser);
     }
-    if (k.t > WARN + LASER_ON) { e.skill = null; e.skillT = 3.5; }
+    if (k.t > WARN + LASER_ON) { e.skill = null; e.skillT = K.rest; }
   } else {
     if (A) {
-      const gx = ((p.x - (A.x - A.half) - k.ox) % GRID_GAP + GRID_GAP) % GRID_GAP, gy = ((p.y - 3 - (A.y - A.half) - k.oy) % GRID_GAP + GRID_GAP) % GRID_GAP;
-      if (Math.min(gx, GRID_GAP - gx) < 7 || Math.min(gy, GRID_GAP - gy) < 7) hurtPlayer(DMG.laser);
+      const G = k.gap, gx = ((p.x - (A.x - A.half) - k.ox) % G + G) % G, gy = ((p.y - 3 - (A.y - A.half) - k.oy) % G + G) % G;
+      if (Math.min(gx, G - gx) < 7 || Math.min(gy, G - gy) < 7) hurtPlayer(DMG.laser);
     }
     if (k.t > WARN + GRID_ON) {
-      if (--k.left > 0) { k.t = 0; k.ox += GRID_GAP / 2; k.oy += GRID_GAP / 2; } // second wave: the gaps move
-      else { e.skill = null; e.skillT = 3.5; }
+      if (--k.left > 0) { k.t = 0; k.ox += k.gap / 2; k.oy += k.gap / 2; } // second wave: the gaps move
+      else { e.skill = null; e.skillT = K.rest; }
     }
   }
 }
@@ -1221,13 +1275,15 @@ function drawSkill(e, X, Y) {
     cx.fillStyle = '#fff0e0'; cx.fillRect(x + (h > w ? w / 2 - 1 : 0), y + (h > w ? 0 : h / 2 - 1), h > w ? 2 : w, h > w ? h : 2);
   };
   if (k.kind === 'laser') {
-    cx.save(); cx.translate(X(e.x), Y(e.y)); cx.rotate(k.a);
-    beam(-600, on ? -4 : -1, 1200, on ? 8 : 2);
-    cx.restore();
+    for (const ang of beamAngles(e.type, k.a)) {
+      cx.save(); cx.translate(X(e.x), Y(e.y)); cx.rotate(ang);
+      beam(0, on ? -4 : -1, 600, on ? 8 : 2);
+      cx.restore();
+    }
   } else if (A) {
     const l = A.x - A.half, t = A.y - A.half, size = A.half * 2;
-    for (let x = k.ox % GRID_GAP; x < size; x += GRID_GAP) beam(X(l + x) - 4, Y(t), 8, size);
-    for (let y = k.oy % GRID_GAP; y < size; y += GRID_GAP) beam(X(l), Y(t + y) - 4, size, 8);
+    for (let x = k.ox % k.gap; x < size; x += k.gap) beam(X(l + x) - 4, Y(t), 8, size);
+    for (let y = k.oy % k.gap; y < size; y += k.gap) beam(X(l), Y(t + y) - 4, size, 8);
   }
 }
 
@@ -1373,9 +1429,7 @@ function update(dt) {
 
   // spawning
   S.spawnT -= dt;
-  if (S.arena) { // boss fight: very few minions
-    if (S.spawnT <= 0) { S.spawnT = BOSS_SPAWN; if (S.enemies.filter(e => !e.boss && e.type !== 'dron').length < BOSS_MINIONS) spawnEnemy(pickType()); }
-  } else if (S.spawnT <= 0 && S.enemies.length < (MIN ? 60 : LOW ? 90 : 130)) {
+  if (!S.arena && S.spawnT <= 0 && S.enemies.length < (MIN ? 60 : LOW ? 90 : 130)) {
     S.spawnT = Math.max(.42, 1.55 - S.diff * .0065) / Math.min(1.7, hardK()); // gentle at first and again after each boss
     const n = Math.min(MAX_PER_SPAWN + (isHard() ? 1 : 0), 1 + Math.floor(S.diff / 85));
     for (let i = 0; i < n; i++) spawnEnemy(pickType());
@@ -1425,40 +1479,38 @@ function update(dt) {
     if (d < e.r + 5) hurtPlayer(e.boss ? DMG.boss : ETYPES[e.type].tier > 1 ? DMG.elite : DMG.touch);
     if (e.boss) {
       e.shootT -= dt;
-      if (e.type === 'rootkit' && e.shootT <= 0) { // ring of bullets
+      if (e.type === 'rootkit' && e.shootT <= 0 && !e.skill) { // ring of bullets
         e.shootT = 3; e.atkT = .4; const n = 9, off = Math.random();
         for (let i = 0; i < n; i++) { const a = (i + off) / n * Math.PI * 2; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60, life: 4}); }
-      } else if (e.type === 'botnet' && e.shootT <= 0) { // calls its zombie PCs
-        e.shootT = 3.2; e.atkT = .5; // launches mini drones
-        const alive = E.filter(o => o.type === 'dron' && o.hp > 0).length;
-        if (alive < 8) for (let i = 0; i < 3; i++) { const m = spawnEnemy('dron'); m.x = e.x + rand(-24, 24); m.y = e.y + rand(-24, 24); }
+      } else if (e.type === 'botnet' && e.shootT <= 0 && !e.skill) { // ring of lightning from all its zombie PCs
+        e.shootT = 3.2; e.atkT = .5; const off = Math.random();
+        for (let i = 0; i < 8; i++) { const a = (i + off) / 8 * Math.PI * 2; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 65, vy: Math.sin(a) * 65, life: 4, col: '#ff4a3a', spr: 'bul.bolt'}); }
         S.rings.push({x: e.x, y: e.y, r: 8, life: .3, max: .3, grow: 90, col: '#3ff0e0'});
       } else if (e.type === 'hacker' && e.shootT <= 0 && !e.skill) { // green laser: 3 fast shots in a line
         e.shootT = 1.4; e.atkT = .4; const a = Math.atan2(dy, dx);
         for (let i = 0; i < 3; i++) S.ebul.push({x: e.x - Math.cos(a) * i * 9, y: e.y - Math.sin(a) * i * 9, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 3, col: '#5fd13a'});
-      } else if (e.type === 'zeroday') { // aimed fan of bullets + charge
+      } else if (e.type === 'zeroday' && !e.skill) { // aimed fan of bullets + charge
         if (e.shootT <= 0) {
           e.shootT = 1.8; e.atkT = .4; const a0 = Math.atan2(dy, dx);
           for (let i = -2; i <= 2; i++) { const a = a0 + i * .22; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a) * 95, vy: Math.sin(a) * 95, life: 4}); }
         }
         e.dashT = (e.dashT ?? 4) - dt;
-        if (e.dashT < 0) { e.x += dx * e.spd * 3 * dt; e.y += dy * e.spd * 3 * dt; if (e.dashT < -.5) e.dashT = 4; }
+        if (e.dashT < 0 && !e.skill) { e.x += dx * e.spd * 3 * dt; e.y += dy * e.spd * 3 * dt; if (e.dashT < -.5) e.dashT = 4; }
       }
       if (e.type === 'rootkit') { // second attack: aimed burst of 3
         e.aimT = (e.aimT ?? 1.2) - dt;
-        if (e.aimT <= 0) { e.aimT = 2.6; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .18) * 85, vy: Math.sin(a0 + i * .18) * 85, life: 4}); }
+        if (e.aimT <= 0 && !e.skill) { e.aimT = 2.6; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .18) * 85, vy: Math.sin(a0 + i * .18) * 85, life: 4}); }
       }
       if (e.type === 'botnet') { // second attack: red lightning fan
         e.rayT = (e.rayT ?? 2.5) - dt;
-        if (e.rayT <= 0) { e.rayT = 4.5; e.atkT = .4; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .2) * 90, vy: Math.sin(a0 + i * .2) * 90, life: 4, col: '#ff4a3a', spr: 'bul.bolt'}); }
+        if (e.rayT <= 0 && !e.skill) { e.rayT = 4.5; e.atkT = .4; const a0 = Math.atan2(dy, dx); for (let i = -1; i <= 1; i++) S.ebul.push({x: e.x, y: e.y, vx: Math.cos(a0 + i * .2) * 90, vy: Math.sin(a0 + i * .2) * 90, life: 4, col: '#ff4a3a', spr: 'bul.bolt'}); }
       }
       if (e.hp < e.max * .5) { // phase 2 (below half life): every boss gets angrier
         if (!e.enraged) {
           e.enraged = true; e.spd *= 1.3; S.shake = 8; sfx('boss'); toast('¡' + ETYPES[e.type].name + ' se enfurece!');
           S.rings.push({x: e.x, y: e.y, r: 8, life: .5, max: .5, grow: 200, col: '#ff4a3a'});
-          for (let i = 0; i < 2; i++) spawnEnemy(pickType(), i * Math.PI, spawnR() - 20); // calls a couple of reinforcements
         }
-        if (e.type === 'hacker') hackerSkill(e, dt);
+        bossSkill(e, dt);
         e.shootT -= dt * .6; // attacks come 60% faster
         e.spinT = (e.spinT ?? 1) - dt; // spiral of bullets that rotates
         if (e.spinT <= 0 && !e.skill) { e.spinT = .16; e.spinA = (e.spinA || 0) + .55; S.ebul.push({x: e.x, y: e.y, vx: Math.cos(e.spinA) * 70, vy: Math.sin(e.spinA) * 70, life: 4, col: '#ff4a3a'}); }
@@ -1873,7 +1925,20 @@ function startGame() {
   newGame(); joy = aimJoy = null; $('alert').hidden = true;
   for (const id in weapEls) { const im = weapEls[id].querySelector('.px'), o = iconImg(ICON[id], 1); im.src = o.src; im.style.cssText = o.style.cssText; }
   for (const k in hudCache) delete hudCache[k];
-  show(null); sfx('level'); toast('Zona: ' + BIOMES[0].name); }
+  show(null); sfx('level'); toast('Zona: ' + BIOMES[0].name); if (TEST) setupTestBoss(); }
+
+// Practice: ?jefe=1, 2, 3 or 4 (or final) at the end of the URL starts right at that boss with a build of its level. It does not go to the ranking.
+const JEFE = new URLSearchParams(location.search).get('jefe');
+const TEST_N = JEFE === 'final' ? 4 : [1, 2, 3, 4].includes(+JEFE) ? +JEFE : 0, TEST = TEST_N > 0;
+const TEST_BUILD = [{ven: 2, gpu: 1, cpu: 1}, {ven: 3, av: 2, gpu: 1, cpu: 2, raf: 1}, {ven: 3, av: 3, wifi: 2, gpu: 2, cpu: 2, raf: 1, dis: 1}, {ven: 4, av: 3, wifi: 3, raf: 2, esc: 1, cpu: 2, gpu: 2, ram: 1, dis: 1, psu: 1}];
+function setupTestBoss() {
+  const lv = TEST_N * 5, bt = BOSS_ORDER[TEST_N - 1];
+  Object.assign(S.st, TEST_BUILD[TEST_N - 1]);
+  S.level = lv; S.xpNext = Math.floor(9 + lv * 6.5 + lv * lv * .55); S.bossKills = TEST_N - 1; S.t = TEST_N * 105; S.diff = 40 + TEST_N * 28; S.p.shieldReady = !!S.st.dis; S.saved = true;
+  for (let i = 1; i <= TEST_N; i++) S.bossDone[i] = true;
+  startBoss(bt); toast('Prueba: ' + ETYPES[bt].name);
+  S.mode = 'pause'; show('pause'); // press "Seguir" when ready
+}
 
 let curQ = null, answered = false;
 function openQuestion() {
@@ -1962,7 +2027,7 @@ function gameOver() {
   $('oLv').textContent = S.level; $('oTime').textContent = fmtTime(S.t);
   $('oKills').textContent = S.kills; $('oQ').textContent = `${S.correct}/${S.asked}`;
   try { $('name').value = localStorage.getItem('overclock.name') || ''; } catch (e) {}
-  $('saveBtn').disabled = false; $('saveBtn').textContent = 'Guardar en el ranking'; $('shareBox').hidden = true; $('saveMsg').textContent = '';
+  $('saveBtn').disabled = TEST; $('saveBtn').textContent = TEST ? 'Prueba: no se guarda' : 'Guardar en el ranking'; $('shareBox').hidden = true; $('saveMsg').textContent = '';
   show('over'); $('name').focus();
 }
 
@@ -2200,7 +2265,7 @@ function frame(now) {
   render(); if (!$('hud').hidden && (!MIN || (hudSkip = (hudSkip + 1) % 6) === 0)) hud();
   requestAnimationFrame(frame);
 }
-show('menu');
+if (TEST) startGame(); else show('menu');
 requestAnimationFrame(frame);
 Object.assign(window, {dbg: {get S() { return S; }, get RS() { return RS; }, get LOW() { return LOW; }, get MIN() { return MIN; }, setRS(v) { RS = v; setCanvasSize(); }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, openChest, dropPickup, UPG, ETYPES, ANIM, IMG, Q}});
 </script>
