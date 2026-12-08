@@ -35,6 +35,10 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated;
 .px{image-rendering:pixelated;display:block}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,rgba(3,6,16,.72) 100%)}
 #stage.low::after,#stage.low #vig{display:none}
+#stage.min *{transition:none!important;animation:none!important;text-shadow:none!important}
+#stage.min .hp,#stage.min .panel{clip-path:none}
+#fps{display:none;font-family:Silkscreen;font-size:calc(var(--u)*5);color:var(--dim)}
+#stage.min #fps{display:block}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none}
@@ -269,7 +273,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   <div id="hud" hidden>
     <div class="hp tl"><button class="pbtn" data-act="pausebtn" aria-label="Pausa"><i></i><i></i></button><div id="hpBox"><span id="hpIco"></span><div id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div></div><div id="shield" class="shield" hidden></div></div>
     <div class="hp tc"><span class="lv">NV. <b id="lv">1</b></span><div class="bar"><i id="xp"></i></div></div>
-    <div class="hp tr"><span class="lbl">Puntos</span><b id="score" class="score">0</b><span id="time" class="time">0:00</span><div class="bytes"><span id="coinIco"></span><span id="bytes">0</span></div></div>
+    <div class="hp tr"><span class="lbl">Puntos</span><b id="score" class="score">0</b><span id="time" class="time">0:00</span><div class="bytes"><span id="coinIco"></span><span id="bytes">0</span></div><span id="fps"></span></div>
     <div id="hudBottom">
       <div class="hp bl"><span id="zoneIco"></span><div><span class="lbl">Zona <span id="zoneN">1</span></span><b id="zone"></b></div></div>
       <div class="hp bc" id="weapBar"></div>
@@ -281,7 +285,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v26</span>
+    <span class="ver" id="ver">v27</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
@@ -396,17 +400,20 @@ let W = 480, H = 270; const T = 16; // W and H change in vertical (portrait) pho
 const $ = id => document.getElementById(id);
 const stage = $('stage'), cv = $('game'), cx = cv.getContext('2d', {alpha: false});
 // Graphics quality. RS = canvas pixels per game pixel (2 = HD). LOW = light mode: fewer particles, no scanlines or vignette.
-// 'auto' starts according to the device and steps down if the game stutters. The player can force 'alta' or 'baja'.
-let RS = 1, LOW = false, GFX = 'auto';
+// MIN = for very slow computers: smaller canvas, flat floor, no effects. 'auto' starts according to the device and steps down
+// (HD → normal → light → minimum) if the game stutters. The player can force 'alta', 'baja' or 'minima'.
+let RS = 1, LOW = false, MIN = false, GFX = 'auto';
 const urlQ = new URLSearchParams(location.search).get('q');
 try { GFX = localStorage.getItem('ovc_gfx') || 'auto'; } catch (e) {}
+const MIN_RS = 1; // measured: a scaled-down canvas (.75) is slower, because every sprite then needs antialiasing
 function autoRS() {
   const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   return AK >= 2 && !weak && Math.min(screen.width, screen.height) * (devicePixelRatio || 1) >= 600 ? 2 : 1;
 }
 function applyQuality() {
-  RS = urlQ ? clamp(+urlQ || 1, 1, AK) : GFX === 'alta' ? AK : GFX === 'baja' ? 1 : autoRS();
-  LOW = GFX === 'baja';
+  MIN = GFX === 'minima';
+  RS = MIN ? MIN_RS : urlQ ? clamp(+urlQ || 1, 1, AK) : GFX === 'alta' ? AK : GFX === 'baja' ? 1 : autoRS();
+  LOW = MIN || GFX === 'baja';
 }
 const snap = v => Math.round(v * RS) / RS; // snap to a device pixel so sprites stay crisp
 cx.imageSmoothingEnabled = false;
@@ -895,6 +902,7 @@ function biomeAtTile(tx, ty) {
 }
 const biomeAt = (x, y) => biomeAtTile(Math.floor(x / T), Math.floor(y / T));
 
+const FLAT = ['#16233f', '#251a3d', '#1b2c47', '#2b1622', '#10282a']; // floor colour per zone in minimum mode
 function drawTile(b, sx, sy, h, tx, ty, clock, g = cx) {
   const set = BIOMES[b].tile;
   if (IMG['tile.' + set + '0']) { // user's tiles: plain floor most of the time, variants now and then
@@ -952,14 +960,14 @@ function drawGround(camX, camY) {
   cx.drawImage(GND.c, GND.x0 * T - camX, GND.y0 * T - camY, cols * T, rows * T);
 }
 function setCanvasSize() {
-  cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cx.imageSmoothingEnabled = RS < AK; cx.imageSmoothingQuality = 'low'; cv.style.imageRendering = RS > 1 ? 'auto' : 'pixelated';
-  stage.classList.toggle('low', LOW);
+  cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cx.imageSmoothingEnabled = !MIN && RS < AK; cx.imageSmoothingQuality = 'low'; cv.style.imageRendering = RS > 1 ? 'auto' : 'pixelated';
+  stage.classList.toggle('low', LOW); stage.classList.toggle('min', MIN);
 }
 setCanvasSize();
-const GFX_NAME = {auto: 'Auto', alta: 'Alta', baja: 'Baja'};
+const GFX_NAME = {auto: 'Auto', alta: 'Alta', baja: 'Baja', minima: 'Mínima'};
 const labelGfx = () => document.querySelectorAll('[data-act=gfx]').forEach(el => el.textContent = 'Gráficos: ' + GFX_NAME[GFX]);
 function cycleGfx() {
-  GFX = {auto: 'alta', alta: 'baja', baja: 'auto'}[GFX];
+  GFX = {auto: 'alta', alta: 'baja', baja: 'minima', minima: 'auto'}[GFX];
   try { localStorage.setItem('ovc_gfx', GFX); } catch (e) {}
   applyQuality(); setCanvasSize(); labelGfx();
 }
@@ -1051,6 +1059,7 @@ function pickType() {
   return 'keylogger';
 }
 function burst(x, y, cols, n = 10, spd = 70) {
+  if (MIN) return;
   if (LOW) n = Math.ceil(n / 3);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = rand(.3, 1) * spd;
@@ -1086,7 +1095,7 @@ function drawGem(g, x, y) {
     cx.fillStyle = ch === 'c' ? col[0] : ch === 'C' ? col[1] : col[2]; cx.fillRect(ox + i, y - (rows.length >> 1) + j, 1, 1);
   }
 }
-const addFx = (x, y, kind = 'expl', scale = 1) => S.fx.push({x, y, kind, scale, t: 0});
+const addFx = (x, y, kind = 'expl', scale = 1) => { if (!MIN) S.fx.push({x, y, kind, scale, t: 0}); };
 const FX_N = {expl: 4, smoke: 4, spark: 3};
 function dropPickup(kind, x, y) { S.pickups.push({x, y, z: 0, age: 0, kind}); }
 function alertImg(key, ms = 1800) {
@@ -1162,7 +1171,7 @@ function closeChest() {
 function killEnemy(e) {
   const d = ETYPES[e.type];
   S.kills++; S.pts += d.score;
-  if (ANIM[e.type].die.length) S.corpses.push({x: e.x, y: e.y, r: e.r, type: e.type, t: 0, face: e.face});
+  if (ANIM[e.type].die.length && !MIN) S.corpses.push({x: e.x, y: e.y, r: e.r, type: e.type, t: 0, face: e.face});
   burst(e.x, e.y, ECOL[e.type], e.boss ? 60 : 12, e.boss ? 140 : 70);
   S.rings.push({x: e.x, y: e.y, r: 2, life: e.boss ? .7 : .3, max: e.boss ? .7 : .3, grow: e.boss ? 160 : 70});
   sfx('kill');
@@ -1302,7 +1311,7 @@ function update(dt) {
   S.spawnT -= dt;
   if (S.arena) { // boss fight: very few minions
     if (S.spawnT <= 0) { S.spawnT = BOSS_SPAWN; if (S.enemies.filter(e => !e.boss && e.type !== 'dron').length < BOSS_MINIONS) spawnEnemy(pickType()); }
-  } else if (S.spawnT <= 0 && S.enemies.length < (LOW ? 90 : 130)) {
+  } else if (S.spawnT <= 0 && S.enemies.length < (MIN ? 60 : LOW ? 90 : 130)) {
     S.spawnT = Math.max(.45, 1.7 - S.diff * .0065); // gentle at first and again after each boss
     const n = Math.min(MAX_PER_SPAWN, 1 + Math.floor(S.diff / 90));
     for (let i = 0; i < n; i++) spawnEnemy(pickType());
@@ -1469,7 +1478,7 @@ function update(dt) {
     if (d < 8 && S.mode === 'play') { g.dead = true; sfx('gem'); gainXp(g.v); }
   }
   S.gems = S.gems.filter(g => !g.dead && (g.age < 90 || g.pull));
-  const maxGems = LOW ? 100 : 180;
+  const maxGems = MIN ? 50 : LOW ? 100 : 180;
   while (S.gems.length > maxGems) { const old = S.gems.shift(), into = S.gems[0]; into.v += old.v; into.big = into.big || into.v >= 5; } // merge, so no XP is lost
 
   // planes and supply crates
@@ -1511,9 +1520,9 @@ function update(dt) {
    RENDER
    ========================================================= */
 const pickIcon = kind => IMG[{bus: 'pk.bus', emp: 'pk.emp', sai: 'pk.sai', crate: 'pk.sai', fw: 'pk.fw', coin: 'coin'}[kind]] || SPR.heart;
-function shadow(x, y, w) { cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(x - w / 2 + 1, y, w - 2, 1); cx.fillRect(x - w / 2, y + 1, w, 1); cx.fillRect(x - w / 2 + 1, y + 2, w - 2, 1); }
+function shadow(x, y, w) { if (MIN) return; cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(x - w / 2 + 1, y, w - 2, 1); cx.fillRect(x - w / 2, y + 1, w, 1); cx.fillRect(x - w / 2 + 1, y + 2, w - 2, 1); }
 function ringPx(x, y, r, col) {
-  cx.fillStyle = col; const n = Math.max(12, Math.floor(r * 1.6));
+  cx.fillStyle = col; const n = MIN ? 16 : Math.max(12, Math.floor(r * 1.6));
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; cx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); }
 }
 function drawSprite(img, x, y, flip = false, scale = 1) {
@@ -1534,7 +1543,12 @@ function render() {
   const X = x => snap(x - camX), Y = y => snap(y - camY);
 
   // ground
-  if (IMG['tile.red0']) drawGround(camX, camY);
+  if (MIN) { // flat floor of the zone colour with a grid, so you still see yourself move
+    cx.fillStyle = FLAT[S.biome < 0 ? 0 : S.biome]; cx.fillRect(0, 0, W, H);
+    cx.fillStyle = 'rgba(255,255,255,.06)';
+    for (let x = -((camX % 32) + 32) % 32; x < W; x += 32) cx.fillRect(snap(x), 0, 2, H);
+    for (let y = -((camY % 32) + 32) % 32; y < H; y += 32) cx.fillRect(0, snap(y), W, 2);
+  } else if (IMG['tile.red0']) drawGround(camX, camY);
   else {
     const t0x = Math.floor(camX / T), t0y = Math.floor(camY / T);
     for (let j = 0; j <= H / T + 1; j++) for (let i = 0; i <= W / T + 1; i++) {
@@ -1546,7 +1560,7 @@ function render() {
   const seen = (o, m = 24) => o.x > camX - m && o.x < camX + W + m && o.y > camY - m && o.y < camY + H + m;
 
   // gems
-  for (const g of S.gems) { if (!seen(g)) continue; const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (!blink) drawGem(g, Math.round(X(g.x)), Math.round(Y(g.y)) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
+  for (const g of S.gems) { if (!seen(g)) continue; const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (MIN) { const d = g.big ? 5 : 3; cx.fillStyle = (g.col || GEMCOL.gold)[0]; cx.fillRect(X(g.x) - 1, Y(g.y) + 2, d, d); } else if (!blink) drawGem(g, Math.round(X(g.x)), Math.round(Y(g.y)) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
 
   // mines
   for (const m of S.mines) {
@@ -1602,22 +1616,24 @@ function render() {
   // weapons
   if (S.st.ven && S.mode !== 'dying' && S.mode !== 'over') {
     const n = S.evo.ven ? 6 : fanBlades(), R = fanRadius();
-    if (S.evo.ven) { cx.globalAlpha = .45; drawC(IMG['evo.' + S.evo.ven + '.fx'], X(p.x), Y(p.y - 3), S.fanA, R * 2 / 48); cx.globalAlpha = 1; }
+    if (S.evo.ven && !MIN) { cx.globalAlpha = .45; drawC(IMG['evo.' + S.evo.ven + '.fx'], X(p.x), Y(p.y - 3), S.fanA, R * 2 / 48); cx.globalAlpha = 1; }
     for (let i = 0; i < n; i++) {
       const a = S.fanA + i / n * Math.PI * 2, bx = X(p.x + Math.cos(a) * R), by = Y(p.y - 3 + Math.sin(a) * R);
-      if (ICON.ven && IMG.ven) { cx.save(); cx.translate(bx, by); cx.rotate(S.fanA * 3); { const vw = IMG.ven.width / AK, vh = IMG.ven.height / AK; cx.drawImage(IMG.ven, -vw / 2, -vh / 2, vw, vh); } cx.restore(); continue; }
+      if (ICON.ven && IMG.ven && !MIN) { cx.save(); cx.translate(bx, by); cx.rotate(S.fanA * 3); { const vw = IMG.ven.width / AK, vh = IMG.ven.height / AK; cx.drawImage(IMG.ven, -vw / 2, -vh / 2, vw, vh); } cx.restore(); continue; }
       cx.fillStyle = '#120806'; cx.fillRect(bx - 4, by - 4, 8, 8);
       cx.fillStyle = '#3ff0e0'; cx.fillRect(bx - 3, by - 3, 6, 6);
       cx.fillStyle = '#127a74'; cx.fillRect(bx - 1, by - 1, 2, 2);
     }
   }
-  if (S.evo.av && S.mode !== 'dying' && S.mode !== 'over') { // firewall bricks around you
+  if (S.evo.av && MIN) ringPx(X(p.x), Y(p.y - 3), avRadius() * .9, '#f07a1e');
+  if (S.evo.av && !MIN && S.mode !== 'dying' && S.mode !== 'over') { // firewall bricks around you
     const R = avRadius() * .9, n = Math.round(R / 9);
     cx.globalAlpha = S.wallT > 0 ? .95 : .5;
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + clock * .5; drawC(IMG['evo.fw'], X(p.x + Math.cos(a) * R), Y(p.y - 3 + Math.sin(a) * R), 0, .4); }
     cx.globalAlpha = 1;
   }
   for (const z of S.zaps) {
+    if (MIN) { cx.strokeStyle = '#ffd23c'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(z.x1), Y(z.y1)); cx.lineTo(X(z.x2), Y(z.y2)); cx.stroke(); continue; }
     const segs = 6; let lx = X(z.x1), ly = Y(z.y1);
     for (let i = 1; i <= segs; i++) {
       const t = i / segs, jx = i < segs ? rand(-3, 3) : 0, jy = i < segs ? rand(-3, 3) : 0;
@@ -1631,6 +1647,7 @@ function render() {
   // bullets
   for (const b of S.bullets) {
     const sx = X(b.x), sy = Y(b.y), tx3 = Math.round(b.vx / bulletSpd() * 3), ty3 = Math.round(b.vy / bulletSpd() * 3);
+    if (MIN) { cx.fillStyle = '#3ff0e0'; cx.fillRect(sx - 2, sy - 2, 4, 4); continue; }
     if (b.hits) { cx.fillStyle = '#a64be0'; cx.fillRect(sx - tx3 * 2 - 1, sy - ty3 * 2 - 1, 3, 3); cx.fillStyle = '#ecc8ff'; cx.fillRect(sx - 2, sy - 2, 4, 4); continue; }
     cx.fillStyle = '#127a74'; cx.fillRect(sx - tx3 - 1, sy - ty3 - 1, 2, 2);
     cx.fillStyle = '#3ff0e0'; cx.fillRect(sx - 2, sy - 1, 4, 3);
@@ -1639,7 +1656,7 @@ function render() {
   for (const b of S.ebul) {
     const sx = X(b.x), sy = Y(b.y);
     const spr = IMG[b.spr || (b.col === '#c070ff' ? 'bul.purple' : b.col === '#5fd13a' ? 'bul.green' : 'bul.red')];
-    if (spr) { drawC(spr, sx, sy, Math.atan2(b.vy, b.vx), b.spr ? .8 : .75); continue; }
+    if (spr && !MIN) { drawC(spr, sx, sy, Math.atan2(b.vy, b.vx), b.spr ? .8 : .75); continue; }
     cx.fillStyle = b.col ? '#1f5a14' : '#7a1410'; cx.fillRect(sx - 3, sy - 3, 6, 6);
     cx.fillStyle = b.col || ((Math.floor(clock * 12) % 2) ? '#f07a1e' : '#c8281e'); cx.fillRect(sx - 2, sy - 2, 4, 4);
   }
@@ -1669,10 +1686,10 @@ function render() {
 
   if (S.arena) { // arena walls: dim everything outside the square and draw a glowing border
     const A = S.arena, l = X(A.x - A.half), t = Y(A.y - A.half), r = X(A.x + A.half), b = Y(A.y + A.half), f = Math.floor(clock * 4) % 2;
-    cx.fillStyle = 'rgba(2,4,14,.5)';
+    cx.fillStyle = MIN ? 'transparent' : 'rgba(2,4,14,.5)';
     cx.fillRect(0, 0, W, Math.max(0, t)); cx.fillRect(0, b, W, Math.max(0, H - b)); cx.fillRect(0, t, Math.max(0, l), b - t); cx.fillRect(r, t, Math.max(0, W - r), b - t);
     const fh = IMG['fence.h'], fv = IMG['fence.v'], fc = IMG['fence.c'];
-    if (fh && fv && fc) { // barbed wire, tiled along the four sides
+    if (fh && fv && fc && !MIN) { // barbed wire, tiled along the four sides
       const hw = fh.width / AK, vh = fv.height / AK, cw = fc.width / AK;
       for (let x = l; x < r; x += hw - 2) { drawC(fh, x + hw / 2, t - 3); drawC(fh, x + hw / 2, b + 3); }
       for (let y = t; y < b; y += vh - 2) { drawC(fv, l - 3, y + vh / 2); drawC(fv, r + 3, y + vh / 2); }
@@ -2095,26 +2112,30 @@ function fit() {
 addEventListener('resize', fit); fit();
 
 let last = performance.now();
-let fpsSum = 0, fpsN = 0;
+let fpsSum = 0, fpsN = 0, meterSum = 0, meterN = 0, hudSkip = 0;
 function frame(now) {
   const raw = Math.max(0, (now - last) / 1000), real = Math.min(.2, raw); last = now; clock += real;
-  // auto quality: under ~40 fps for 60 frames, first drop HD, then switch to light mode
-  if (GFX === 'auto' && !urlQ && !LOW && S.mode === 'play' && S.t > 3 && raw < .5) {
+  // auto quality: under ~40 fps for 60 frames, drop HD, then light mode; under 30 fps in light mode, minimum
+  if (GFX === 'auto' && !urlQ && !MIN && S.mode === 'play' && S.t > 3 && raw < .5) {
     fpsSum += raw;
     if (++fpsN >= 60) {
-      if (fpsSum / fpsN > .025) { if (RS > 1) RS = 1; else LOW = true; setCanvasSize(); }
+      const avg = fpsSum / fpsN;
+      if (avg > (LOW ? .033 : .025)) { if (RS > 1) RS = 1; else if (!LOW) LOW = true; else { MIN = true; RS = MIN_RS; } setCanvasSize(); }
       fpsSum = 0; fpsN = 0;
     }
+  }
+  if (MIN && raw < .5) { // frame counter, so the player can see the difference
+    meterSum += raw; if (++meterN >= 20) { $('fps').textContent = Math.round(meterN / meterSum) + ' fps'; meterSum = 0; meterN = 0; }
   }
   if (S.mode === 'menu') { S.p.x += 14 * real; S.p.y += 6 * real; S.p.moving = true; S.p.walk += real; S.p.aim = Math.sin(clock * .7) * .6; }
   for (let left = real; left > .0005 && (S.mode === 'play' || S.mode === 'dying'); ) { const step = Math.min(.034, left); update(step); left -= step; }
   camK = 1 - Math.pow(.82, real * 60);
-  render(); if (!$('hud').hidden) hud();
+  render(); if (!$('hud').hidden && (!MIN || (hudSkip = (hudSkip + 1) % 6) === 0)) hud();
   requestAnimationFrame(frame);
 }
 show('menu');
 requestAnimationFrame(frame);
-Object.assign(window, {dbg: {get S() { return S; }, get RS() { return RS; }, get LOW() { return LOW; }, setRS(v) { RS = v; setCanvasSize(); }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, openChest, dropPickup, UPG, ETYPES, ANIM, IMG, Q}});
+Object.assign(window, {dbg: {get S() { return S; }, get RS() { return RS; }, get LOW() { return LOW; }, get MIN() { return MIN; }, setRS(v) { RS = v; setCanvasSize(); }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, openChest, dropPickup, UPG, ETYPES, ANIM, IMG, Q}});
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
