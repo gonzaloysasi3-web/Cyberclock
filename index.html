@@ -33,6 +33,8 @@ body{display:grid;place-items:center;font-family:'VT323',ui-monospace,monospace;
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated;
   cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19' shape-rendering='crispEdges'%3E%3Cpath fill='%23050a16' d='M8 0h3v7H8zM8 12h3v7H8zM0 8h7v3H0zM12 8h7v3h-7zM8 8h3v3H8z'/%3E%3Cpath fill='%233ff0e0' d='M9 1h1v5H9zM9 13h1v5H9zM1 9h5v1H1zM13 9h5v1h-5z'/%3E%3Cpath fill='%23ffffff' d='M9 9h1v1H9z'/%3E%3C/svg%3E") 9 9,crosshair}
 .px{image-rendering:pixelated;display:block}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 30%,rgba(3,6,16,.72) 100%)}
+#stage.low::after,#stage.low #vig{display:none}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;pointer-events:none}
@@ -262,6 +264,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
 <body>
 <div id="stage">
   <canvas id="game" width="480" height="270"></canvas>
+  <div id="vig"></div>
 
   <div id="hud" hidden>
     <div class="hp tl"><button class="pbtn" data-act="pausebtn" aria-label="Pausa"><i></i><i></i></button><div id="hpBox"><span id="hpIco"></span><div id="hpBar"><i id="hpFill"></i><b id="hpTxt"></b></div></div><div id="shield" class="shield" hidden></div></div>
@@ -278,13 +281,14 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
   </div>
 
   <section class="screen" id="menu">
-    <span class="ver" id="ver">v25</span>
+    <span class="ver" id="ver">v26</span>
     <div class="panel menu">
       <h1 class="logo">Overclock</h1>
       <p class="tag">Año 2099. Eres un ordenador con patas y los virus han invadido tu sistema. Púrgalos, sube de nivel y demuestra cuánto sabes de hardware.</p>
       <div class="row">
         <button class="btn primary" data-act="play">Jugar</button>
         <button class="btn" data-act="rank">Ranking</button>
+        <button class="btn" data-act="gfx"></button>
       </div>
       <ul class="keys">
         <li>PC: <span class="kbd">WASD</span> moverte · <span class="kbd">Ratón</span> apuntar · disparas solo</li>
@@ -329,6 +333,7 @@ h2{color:var(--cy);text-shadow:0 var(--u) 0 #0d4f6a,0 calc(var(--u)*2) 0 #000}
       <h2>Pausa</h2>
       <div class="row">
         <button class="btn primary" data-act="resume">Seguir</button>
+        <button class="btn" data-act="gfx"></button>
         <button class="btn" data-act="quit">Salir al menú</button>
       </div>
     </div>
@@ -389,16 +394,27 @@ await Promise.all(Object.entries(Object.assign({}, window.ART, window.ART_UI)).m
 })));
 let W = 480, H = 270; const T = 16; // W and H change in vertical (portrait) phone mode
 const $ = id => document.getElementById(id);
-const stage = $('stage'), cv = $('game'), cx = cv.getContext('2d');
-// Render quality: RS = canvas pixels per game pixel. 2 = HD (sharper), 1 = light mode for slow devices. Auto-drops to 1 if the game stutters.
-let RS = 1;
-try { const q = new URLSearchParams(location.search).get('q') || localStorage.getItem('ovc_q'); RS = q ? Math.max(1, Math.min(AK, +q || 1)) : (AK >= 2 && Math.min(screen.width, screen.height) * (devicePixelRatio || 1) >= 600 ? 2 : 1); } catch (e) { RS = AK >= 2 ? 2 : 1; }
+const stage = $('stage'), cv = $('game'), cx = cv.getContext('2d', {alpha: false});
+// Graphics quality. RS = canvas pixels per game pixel (2 = HD). LOW = light mode: fewer particles, no scanlines or vignette.
+// 'auto' starts according to the device and steps down if the game stutters. The player can force 'alta' or 'baja'.
+let RS = 1, LOW = false, GFX = 'auto';
+const urlQ = new URLSearchParams(location.search).get('q');
+try { GFX = localStorage.getItem('ovc_gfx') || 'auto'; } catch (e) {}
+function autoRS() {
+  const weak = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  return AK >= 2 && !weak && Math.min(screen.width, screen.height) * (devicePixelRatio || 1) >= 600 ? 2 : 1;
+}
+function applyQuality() {
+  RS = urlQ ? clamp(+urlQ || 1, 1, AK) : GFX === 'alta' ? AK : GFX === 'baja' ? 1 : autoRS();
+  LOW = GFX === 'baja';
+}
 const snap = v => Math.round(v * RS) / RS; // snap to a device pixel so sprites stay crisp
 cx.imageSmoothingEnabled = false;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+applyQuality();
 
 /* =========================================================
    PIXEL ART — sprites written as text, outline added automatically
@@ -661,27 +677,27 @@ const Q = [
   {i:'dis', c:'Disipador o ventilador', q:'¿Qué pasa si la CPU se calienta demasiado?', a:'Se frena o se apaga', w:['Va el doble de rápida que antes','Consigue más memoria RAM gratis','Cambia el color de la pantalla'], ex:'Se llama «thermal throttling»: la CPU se frena a sí misma para no quemarse.'},
   {i:'dis', c:'Disipador o ventilador', q:'¿Qué se pone entre la CPU y el disipador?', a:'Pasta térmica', w:['Pegamento','Papel de aluminio','Una memoria USB'], ex:'La pasta térmica rellena los huecos microscópicos y ayuda a que el calor pase al disipador.'},
   {i:'uefi', c:'Memoria UEFI', q:'¿Qué es la UEFI?', a:'El programa que arranca el PC', w:['Un videojuego muy famoso','Un antivirus de pago','Un cable para conectar el monitor'], ex:'La UEFI comprueba el hardware al encender y después carga el sistema operativo.'},
-  {i:'uefi', c:'Memoria UEFI', q:'¿A qué sistema antiguo sustituye la UEFI?', a:'A la BIOS', w:['Al teclado','A la pantalla','Al ratón'], ex:'La BIOS era el firmware clásico. La UEFI es su sustituta moderna: más rápida y con más funciones.'},
+  {i:'uefi', c:'Memoria UEFI', q:'¿A qué sistema antiguo sustituye la UEFI?', a:'A la BIOS', w:['A la memoria RAM','Al disco duro','Al sistema operativo'], ex:'La BIOS era el firmware clásico. La UEFI es su sustituta moderna: más rápida y con más funciones.'},
   {i:'uefi', c:'Memoria UEFI', q:'¿Dónde está guardada la UEFI?', a:'En un chip de la placa base', w:['En el ratón inalámbrico','En la pantalla del ordenador','En un pendrive que se conecta'], ex:'Está en un chip de la placa, así que no se borra al apagar y funciona aunque no haya ningún disco.'},
-  {i:'ram', c:'Memoria RAM', q:'¿Qué les pasa a los datos de la RAM al apagar el PC?', a:'Se borran', w:['Se guardan','Se imprimen','Se duplican'], ex:'La RAM necesita corriente para recordar. Por eso hay que guardar los archivos en la memoria permanente.'},
+  {i:'ram', c:'Memoria RAM', q:'¿Qué les pasa a los datos de la RAM al apagar el PC?', a:'Se borran', w:['Se quedan guardados','Se pasan solos a la UEFI','Se envían a la tarjeta gráfica'], ex:'La RAM necesita corriente para recordar. Por eso hay que guardar los archivos en la memoria permanente.'},
   {i:'ram', c:'Memoria RAM', q:'¿Para qué sirve la RAM?', a:'Para tener a mano lo que usas ahora', w:['Para enfriar el procesador cuando juegas','Para conectar el teclado','Para dar corriente al PC'], ex:'La RAM es muy rápida y guarda lo que estás usando ahora mismo: programas abiertos, pestañas, el juego…'},
-  {i:'ssd', c:'Memoria permanente', q:'¿Cuál es un ejemplo de memoria permanente?', a:'Un disco SSD', w:['La memoria RAM','La pantalla','El ventilador'], ex:'SSD y HDD guardan los datos aunque apagues el ordenador. Ahí viven el sistema, los juegos y tus archivos.'},
-  {i:'ssd', c:'Memoria permanente', q:'¿Por qué un SSD es más rápido que un HDD?', a:'No tiene piezas móviles', w:['Porque es de color negro','Porque pesa mucho más','Porque tiene más botones'], ex:'El HDD tiene un disco que gira y una aguja que se mueve. El SSD lee directamente de los chips.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Cuál es un ejemplo de memoria permanente?', a:'Un disco SSD', w:['La memoria RAM','La memoria caché de la CPU','Los registros del procesador'], ex:'SSD y HDD guardan los datos aunque apagues el ordenador. Ahí viven el sistema, los juegos y tus archivos.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Por qué un SSD es más rápido que un HDD?', a:'No tiene piezas móviles', w:['Porque gira más deprisa por dentro','Porque gasta mucha más electricidad','Porque tiene un ventilador propio'], ex:'El HDD tiene un disco que gira y un cabezal que se mueve. El SSD lee directamente de los chips.'},
   {i:'cpu', c:'Procesador (CPU)', q:'¿Qué hace la CPU?', a:'Ejecuta las órdenes de los programas', w:['Guarda los archivos para siempre','Da corriente a todas las piezas','Muestra la imagen en el monitor'], ex:'La CPU es el «cerebro»: lee instrucciones, hace cálculos y decide qué pasa después.'},
-  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué indican los GHz de un procesador?', a:'Su velocidad', w:['Su peso en gramos','Su color','Su tamaño'], ex:'3 GHz son 3.000 millones de ciclos por segundo. Más GHz suele significar más velocidad.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué indican los GHz de un procesador?', a:'Su velocidad de reloj', w:['Su capacidad de almacenamiento','Su consumo de electricidad','Su número de núcleos'], ex:'3 GHz son 3.000 millones de ciclos por segundo. Más GHz suele significar más velocidad.'},
   {i:'cpu', c:'Procesador (CPU)', q:'¿Qué ventaja tiene una CPU con más núcleos?', a:'Puede hacer varias tareas a la vez', w:['Pesa menos y ocupa menos sitio en la torre','Tiene una pantalla más grande','Guarda más fotos y vídeos'], ex:'Cada núcleo es como un mini-procesador. Con 8 núcleos se pueden repartir 8 tareas a la vez.'},
   {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿En qué destaca la GPU?', a:'En dibujar imágenes y gráficos', w:['En guardar archivos','En conectarse a internet','En dar corriente a todo el ordenador'], ex:'La GPU tiene miles de núcleos pequeños: perfectos para calcular millones de píxeles a la vez.'},
-  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Cómo se llama la memoria de la tarjeta gráfica?', a:'VRAM', w:['Pendrive','Teclado','Ventilador'], ex:'La VRAM guarda las texturas y la imagen que la GPU está dibujando. Es memoria de vídeo.'},
+  {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Cómo se llama la memoria de la tarjeta gráfica?', a:'VRAM', w:['ROM','Caché L1','SSD'], ex:'La VRAM guarda las texturas y la imagen que la GPU está dibujando. Es memoria de vídeo.'},
   {i:'puertos', c:'Puertos', q:'¿Para qué sirve un puerto USB?', a:'Para conectar periféricos', w:['Para enfriar el procesador del PC','Para medir la temperatura del PC','Para encender la pantalla sola'], ex:'USB significa «bus serie universal»: un mismo conector sirve para muchísimos aparatos.'},
-  {i:'puertos', c:'Puertos', q:'¿Qué puerto se usa para conectar un monitor?', a:'HDMI', w:['Jack','Enchufe','Ratón'], ex:'HDMI y DisplayPort llevan la imagen (y a veces el sonido) desde la gráfica hasta la pantalla.'},
-  {i:'puertos', c:'Puertos', q:'¿Para qué es el puerto Ethernet (RJ-45)?', a:'Para internet por cable', w:['Para cargar la batería del móvil','Para conectar los altavoces','Para enchufar el monitor'], ex:'El cable Ethernet va al router. Suele ser más estable y rápido que el wifi.'},
+  {i:'puertos', c:'Puertos', q:'¿Qué puerto se usa para conectar un monitor?', a:'HDMI', w:['Ethernet (RJ-45)','Jack de 3,5 mm','PS/2'], ex:'HDMI y DisplayPort llevan la imagen (y a veces el sonido) desde la gráfica hasta la pantalla.'},
+  {i:'puertos', c:'Puertos', q:'¿Para qué sirve el puerto Ethernet (RJ-45)?', a:'Para internet por cable', w:['Para cargar la batería del móvil','Para conectar los altavoces','Para enchufar el monitor'], ex:'El cable Ethernet va al router. Suele ser más estable y rápido que el wifi.'},
   {i:'teclado', c:'Teclado', q:'¿Qué tipo de periférico es el teclado?', a:'De entrada: envía datos al PC', w:['De salida: muestra datos al usuario','De almacenamiento: guarda archivos','De refrigeración: enfría el PC'], ex:'Los periféricos de entrada (teclado, ratón, micrófono) mandan datos al ordenador.'},
   {i:'teclado', c:'Teclado', q:'¿Por qué el teclado se llama QWERTY?', a:'Por las primeras letras de arriba', w:['Por su inventor, el señor Qwerty','Porque es una palabra en inglés antiguo','Por el nombre de una ciudad'], ex:'Mira la fila de letras de arriba: Q-W-E-R-T-Y. Es la distribución más usada del mundo.'},
   {i:'pantalla', c:'Pantalla', q:'¿Qué tipo de periférico es la pantalla?', a:'De salida: muestra información', w:['De entrada: envía datos al PC','De almacenamiento: guarda fotos','De energía: da corriente'], ex:'Los periféricos de salida (pantalla, altavoces, impresora) sacan información del ordenador hacia ti.'},
   {i:'pantalla', c:'Pantalla', q:'¿Qué significa una resolución de 1920 × 1080?', a:'Los píxeles que tiene a lo ancho y alto', w:['Su peso en gramos y kilos','Su precio en euros y céntimos','Los botones que tiene detrás'], ex:'1920 × 1080 son unos 2 millones de píxeles. Más píxeles = imagen más nítida.'},
   {i:'pantalla', c:'Pantalla', q:'¿Qué indican los hercios (Hz) de un monitor?', a:'Las veces por segundo que cambia la imagen', w:['Cuánto pesa la pantalla en kilos','Cuántos cables se le pueden enchufar por detrás','Cuántos años dura sin romperse'], ex:'Un monitor de 144 Hz redibuja la imagen 144 veces por segundo: todo se ve más fluido.'},
   {i:'raton', c:'Ratón', q:'¿Qué hace el sensor óptico del ratón?', a:'Detecta el movimiento del ratón', w:['Ilumina la mesa para decorar','Guarda los clics que haces','Enfría la mano mientras juegas mucho rato'], ex:'El sensor saca miles de fotos por segundo de la superficie y calcula hacia dónde te mueves.'},
-  {i:'raton', c:'Ratón', q:'¿Qué indican los DPI de un ratón?', a:'Su sensibilidad', w:['Su peso en gramos','Su color','Su precio'], ex:'Con más DPI, el puntero recorre más pantalla moviendo el ratón la misma distancia.'},
+  {i:'raton', c:'Ratón', q:'¿Qué indican los DPI de un ratón?', a:'Su sensibilidad', w:['Su número de botones','La duración de su batería','Las veces que avisa al PC por segundo'], ex:'Con más DPI, el puntero recorre más pantalla moviendo el ratón la misma distancia.'},
   {i:'so', c:'Sistema operativo', q:'¿Qué es el sistema operativo?', a:'El programa que lo gestiona todo', w:['Una pieza dentro de la placa base','Un virus que entra por internet','Un tipo de memoria permanente'], ex:'El sistema operativo hace de intermediario entre tú, los programas y el hardware.'},
   {i:'so', c:'Sistema operativo', q:'¿Cuál de estos es un sistema operativo?', a:'Linux', w:['Excel','Intel','NVIDIA'], ex:'Windows, macOS, Linux, Android e iOS son sistemas operativos. Excel es un programa; Intel y NVIDIA, fabricantes.'},
 ];
@@ -690,18 +706,18 @@ const QH = [
   {i:'ram', c:'Memoria RAM', q:'¿Qué significa que la RAM sea «volátil»?', a:'Pierde los datos sin corriente', w:['Se calienta más que el resto','Solo funciona con un tipo de placa','Se rompe si se llena del todo'], ex:'Volátil: necesita corriente para recordar. El SSD o el HDD no son volátiles.'},
   {i:'ram', c:'Memoria RAM', q:'¿Qué pasa si te quedas sin RAM libre?', a:'El sistema usa el disco y va más lento', w:['El PC se apaga al instante','Los programas se borran del disco','La CPU duplica su velocidad'], ex:'El sistema usa parte del disco como memoria de apoyo (swap o archivo de paginación), que es mucho más lenta.'},
   {i:'cpu', c:'Procesador (CPU)', q:'¿Para qué sirve la memoria caché de la CPU?', a:'Guardar los datos que más usa, al lado del núcleo', w:['Guardar los archivos del usuario','Enfriar el procesador','Conectar la CPU con la gráfica'], ex:'La caché es memoria muy pequeña y muy rápida dentro de la CPU. Evita ir a la RAM, que es más lenta.'},
-  {i:'cpu', c:'Procesador (CPU)', q:'¿Qué marca fabrica procesadores?', a:'AMD', w:['Logitech','Seagate','Corsair'], ex:'AMD e Intel fabrican CPU. Seagate hace discos, Corsair fuentes y memorias, Logitech periféricos.'},
+  {i:'cpu', c:'Procesador (CPU)', q:'¿Cuál de estas marcas fabrica procesadores?', a:'AMD', w:['Logitech','Seagate','Corsair'], ex:'AMD e Intel fabrican CPU. Seagate hace discos, Corsair fuentes y memorias, Logitech periféricos.'},
   {i:'cpu', c:'Procesador (CPU)', q:'¿Qué es el overclocking?', a:'Subir la frecuencia por encima de la de fábrica', w:['Bajar el voltaje para ahorrar energía','Limpiar el polvo del procesador','Reinstalar el sistema operativo'], ex:'Overclock: hacer que la CPU o la GPU trabaje más rápido de lo previsto. Genera más calor y necesita mejor refrigeración.'},
   {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Qué es un «cuello de botella» en un PC?', a:'Una pieza lenta que frena a las demás', w:['Un cable demasiado largo','Un fallo del ventilador','Un virus en el arranque'], ex:'Si la CPU es muy lenta, una gráfica potente no rinde todo lo que podría: la CPU es el cuello de botella.'},
   {i:'gpu', c:'Tarjeta gráfica (GPU)', q:'¿Por qué minar o renderizar usa tanto la GPU?', a:'Porque hace muchos cálculos en paralelo', w:['Porque tiene el reloj más rápido de todo el PC','Porque tiene más caché que la CPU','Porque funciona sin la placa base'], ex:'La GPU reparte el trabajo entre miles de núcleos pequeños. La CPU tiene pocos núcleos pero más potentes.'},
-  {i:'ssd', c:'Memoria permanente', q:'¿Qué conexión usa un SSD NVMe?', a:'PCIe', w:['VGA','Jack de 3,5 mm','Ethernet'], ex:'Los SSD NVMe van por PCIe, mucho más rápido que SATA. Suelen ser tiras pequeñas que se atornillan a la placa.'},
+  {i:'ssd', c:'Memoria permanente', q:'¿Qué conexión usa un SSD NVMe?', a:'PCIe', w:['VGA','Jack de 3,5 mm','Ethernet'], ex:'Los SSD NVMe van por PCIe, mucho más rápido que SATA. Suelen ser tarjetas alargadas (formato M.2) que se atornillan a la placa.'},
   {i:'ssd', c:'Memoria permanente', q:'¿Qué hace un HDD que no hace un SSD?', a:'Girar un disco con una cabeza lectora', w:['Guardar datos sin corriente','Funcionar sin placa base','Leer en paralelo desde chips'], ex:'El HDD es mecánico: disco giratorio y cabeza lectora. Por eso es más lento y sensible a los golpes.'},
   {i:'psu', c:'Fuente de alimentación', q:'¿Qué convierte la fuente del PC?', a:'Corriente alterna en continua', w:['Corriente continua en alterna','Datos en corriente','Calor en energía'], ex:'Del enchufe llega corriente alterna (AC). Los componentes necesitan continua (DC) a 12, 5 y 3,3 V.'},
   {i:'psu', c:'Fuente de alimentación', q:'¿Qué ocurre con una fuente con poca potencia?', a:'El PC puede apagarse al forzarlo', w:['La gráfica va más rápida','El SSD guarda más datos','La RAM se vuelve permanente'], ex:'Con la gráfica y la CPU a tope, una fuente corta de vatios puede no entregar lo necesario y el PC se reinicia o apaga.'},
-  {i:'placa', c:'Placa base', q:'¿Qué es el chipset de la placa base?', a:'El conjunto que coordina la comunicación entre piezas', w:['El ventilador principal de la torre','La batería que guarda la hora','El conector de la fuente'], ex:'El chipset gestiona los datos entre CPU, RAM, discos y puertos. Decide qué puede conectarse a la placa.'},
-  {i:'placa', c:'Placa base', q:'¿Para qué sirve la pila redonda de la placa base?', a:'Para recordar la hora y la configuración', w:['Para dar corriente a la gráfica','Para enfriar el chipset','Para arrancar el ventilador'], ex:'Es una pila de botón (CR2032). Mantiene el reloj y la configuración de la UEFI con el PC apagado.'},
+  {i:'placa', c:'Placa base', q:'¿Qué es el chipset de la placa base?', a:'El conjunto que coordina la comunicación entre piezas', w:['El ventilador principal de la torre','La batería que guarda la hora','El conector de la fuente'], ex:'El chipset gestiona los datos entre la CPU, los discos y los puertos. La RAM va conectada directamente a la CPU. Decide qué puede conectarse a la placa.'},
+  {i:'placa', c:'Placa base', q:'¿Para qué sirve la pila redonda de la placa base?', a:'Para mantener la hora y algunos ajustes', w:['Para dar corriente a la gráfica','Para enfriar el chipset','Para arrancar el ventilador'], ex:'Es una pila de botón (CR2032). Mantiene el reloj en hora (y en muchas placas los ajustes de la UEFI) con el PC apagado.'},
   {i:'uefi', c:'Memoria UEFI', q:'¿Qué hace el arranque seguro (Secure Boot)?', a:'Comprueba que el sistema que arranca es de confianza', w:['Hace copias de seguridad al apagar','Acelera el arranque del disco','Borra los virus de la RAM'], ex:'Secure Boot solo deja arrancar software firmado. Ayuda a frenar virus que se instalan antes del sistema, como los bootkits.'},
-  {i:'dis', c:'Disipador o ventilador', q:'¿Qué ventaja tiene la refrigeración líquida?', a:'Mueve el calor lejos de la CPU con un circuito', w:['No necesita pasta térmica','Gasta menos electricidad que nada','Funciona sin ventiladores nunca'], ex:'Una bomba lleva el líquido de la CPU a un radiador. Suele enfriar más, pero cuesta más y tiene más piezas que fallar.'},
+  {i:'dis', c:'Disipador o ventilador', q:'¿Qué ventaja tiene la refrigeración líquida?', a:'Mueve el calor lejos de la CPU con un circuito', w:['No necesita pasta térmica','No gasta nada de electricidad','No usa ningún ventilador'], ex:'Una bomba lleva el líquido de la CPU a un radiador. Suele enfriar más, pero cuesta más y tiene más piezas que fallar.'},
   {i:'dis', c:'Disipador o ventilador', q:'¿Por qué se acumula el polvo en un PC?', a:'Porque los ventiladores meten aire con polvo', w:['Porque la fuente lo atrae con electricidad','Porque la placa lo fabrica al calentarse','Porque lo trae la pasta térmica'], ex:'El aire que enfría trae polvo. El polvo tapa el disipador y sube la temperatura. Hay que limpiarlo cada cierto tiempo.'},
   {i:'puertos', c:'Puertos', q:'¿Qué conector transmite vídeo y datos USB y carga en un solo cable?', a:'USB-C', w:['VGA','Jack','PS/2'], ex:'USB-C es reversible y, según el modelo, lleva datos, vídeo y carga. VGA solo lleva vídeo analógico.'},
   {i:'puertos', c:'Puertos', q:'¿Qué es una dirección IP?', a:'El número que identifica a un dispositivo en una red', w:['El nombre de la tarjeta de sonido','La velocidad del procesador','La versión del sistema operativo'], ex:'Cada dispositivo conectado tiene una IP, como una dirección postal para que los datos lleguen al sitio correcto.'},
@@ -879,11 +895,11 @@ function biomeAtTile(tx, ty) {
 }
 const biomeAt = (x, y) => biomeAtTile(Math.floor(x / T), Math.floor(y / T));
 
-function drawTile(b, sx, sy, h, tx, ty, clock) {
+function drawTile(b, sx, sy, h, tx, ty, clock, g = cx) {
   const set = BIOMES[b].tile;
   if (IMG['tile.' + set + '0']) { // user's tiles: plain floor most of the time, variants now and then
     const v = h % 97 === 0 ? 3 : h % 61 === 0 ? 2 : h % 7 === 0 ? 1 : 0;
-    cx.drawImage(IMG['tile.' + set + v] || IMG['tile.' + set + '0'], sx, sy, T, T);
+    g.drawImage(IMG['tile.' + set + v] || IMG['tile.' + set + '0'], sx, sy, T, T);
     return;
   }
   b = b % 4;
@@ -917,21 +933,43 @@ function drawTile(b, sx, sy, h, tx, ty, clock) {
   }
 }
 
-function makeVignette() {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const gr = g.createRadialGradient(W / 2, H / 2, 70, W / 2, H / 2, Math.hypot(W, H) / 2 + 25);
-  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(3,6,16,.72)');
-  g.fillStyle = gr; g.fillRect(0, 0, W, H); return c;
+const GND = {c: document.createElement('canvas'), x0: 0, y0: 0, cols: 0, rows: 0, rs: 0};
+const GND_PAD = 4; // extra tiles around the screen, so it is repainted only now and then
+function drawGround(camX, camY) {
+  const t0x = Math.floor(camX / T), t0y = Math.floor(camY / T);
+  const cols = Math.ceil(W / T) + 1 + GND_PAD * 2, rows = Math.ceil(H / T) + 1 + GND_PAD * 2;
+  if (GND.cols !== cols || GND.rows !== rows || GND.rs !== RS || t0x < GND.x0 || t0y < GND.y0 || t0x > GND.x0 + GND_PAD * 2 || t0y > GND.y0 + GND_PAD * 2) {
+    Object.assign(GND, {cols, rows, rs: RS, x0: t0x - GND_PAD, y0: t0y - GND_PAD});
+    GND.c.width = cols * T * RS; GND.c.height = rows * T * RS;
+    const g = GND.c.getContext('2d', {alpha: false});
+    g.setTransform(RS, 0, 0, RS, 0, 0); g.imageSmoothingEnabled = RS < AK;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const tx = GND.x0 + i, ty = GND.y0 + j;
+      drawTile(biomeAtTile(tx, ty), i * T, j * T, hash(tx, ty), tx, ty, 0, g);
+    }
+    g.fillStyle = 'rgba(4,8,22,.38)'; g.fillRect(0, 0, cols * T, rows * T); // floor sits darker than the sprites
+  }
+  cx.drawImage(GND.c, GND.x0 * T - camX, GND.y0 * T - camY, cols * T, rows * T);
 }
-let vignette = makeVignette();
-function setCanvasSize() { cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cx.imageSmoothingEnabled = RS < AK; cx.imageSmoothingQuality = 'low'; cv.style.imageRendering = RS > 1 ? 'auto' : 'pixelated'; }
+function setCanvasSize() {
+  cv.width = Math.round(W * RS); cv.height = Math.round(H * RS); cx.imageSmoothingEnabled = RS < AK; cx.imageSmoothingQuality = 'low'; cv.style.imageRendering = RS > 1 ? 'auto' : 'pixelated';
+  stage.classList.toggle('low', LOW);
+}
 setCanvasSize();
+const GFX_NAME = {auto: 'Auto', alta: 'Alta', baja: 'Baja'};
+const labelGfx = () => document.querySelectorAll('[data-act=gfx]').forEach(el => el.textContent = 'Gráficos: ' + GFX_NAME[GFX]);
+function cycleGfx() {
+  GFX = {auto: 'alta', alta: 'baja', baja: 'auto'}[GFX];
+  try { localStorage.setItem('ovc_gfx', GFX); } catch (e) {}
+  applyQuality(); setCanvasSize(); labelGfx();
+}
+labelGfx();
 const spawnR = () => Math.max(280, Math.hypot(W, H) / 2 + 20); // just outside the screen
 
 /* =========================================================
    STATE
    ========================================================= */
-let S, clock = 0;
+let S, clock = 0, camK = .18;
 const MAXHP = 100;
 // damage of each kind of hit (out of MAXHP); the shield blocks one hit of any size
 const DMG = {touch: 8, elite: 12, boss: 20, bullet: 10, mine: 18, slam: 22};
@@ -941,7 +979,7 @@ function newGame() {
     mode: 'play', t: 0, pts: 0, kills: 0, correct: 0, asked: 0,
     p: {x: 0, y: 0, hp: MAXHP, inv: 0, cd: 0, aim: 0, moving: false, walk: 0, muzzle: 0, shieldT: 0, shieldReady: false},
     st: {cpu: 0, gpu: 0, ram: 0, dis: 0, psu: 0, ssd: 0, raf: 0, esc: 0, ven: 0, av: 0, wifi: 0},
-    fanA: 0, avT: 2, wifiT: 1, zaps: [], evo: {}, fx: [], bytes: 0,
+    diff: 0, fanA: 0, avT: 2, wifiT: 1, zaps: [], evo: {}, fx: [], bytes: 0,
     level: 1, xp: 0, xpNext: 9, pending: 0,
     bossKills: 0, enemies: [], mines: [], corpses: [], bullets: [], ebul: [], gems: [], pickups: [], parts: [], rings: [], planes: [],
     spawnT: 2, waveT: 90, planeT: 25, shake: 0, hurtFlash: 0, biome: -1,
@@ -973,10 +1011,12 @@ const finalScore = () => S.pts + Math.floor(S.t) * 2;
    GAMEPLAY
    ========================================================= */
 let eid = 0;
+// S.diff = seconds of difficulty. It grows like the clock, stops during a boss and drops after each one.
+const RELIEF = .5, CALM = 8, MAX_PER_SPAWN = 3; // fraction kept after a boss, seconds of calm, most viruses per spawn
 function spawnEnemy(type, ang, dist) {
   const d = ETYPES[type], a = ang ?? Math.random() * Math.PI * 2, r = dist ?? rand(spawnR(), spawnR() + 40);
-  const mul = d.boss ? (1 + S.level * .1) * 1.6 : 1 + S.t / 130;
-  const e = {id: eid++, type, x: S.p.x + Math.cos(a) * r, y: S.p.y + Math.sin(a) * r, hp: d.hp * mul, max: d.hp * mul, r: d.r, spd: d.spd * (d.boss ? 1 : rand(.9, 1.1) * Math.min(1, .7 + S.t / 400)), flash: 0, shootT: 2.5, boss: !!d.boss};
+  const mul = d.boss ? (1 + S.level * .1) * 1.6 : 1 + S.diff / 150;
+  const e = {id: eid++, type, x: S.p.x + Math.cos(a) * r, y: S.p.y + Math.sin(a) * r, hp: d.hp * mul, max: d.hp * mul, r: d.r, spd: d.spd * (d.boss ? 1 : rand(.9, 1.1) * Math.min(1, .7 + S.diff / 400)), flash: 0, shootT: 2.5, boss: !!d.boss};
   if (S.arena) { const A = S.arena; e.x = clamp(e.x, A.x - A.half + e.r, A.x + A.half - e.r); e.y = clamp(e.y, A.y - A.half + e.r, A.y + A.half - e.r); } // inside an arena everyone spawns at its walls
   S.enemies.push(e);
   if (!S.seen[type]) { S.seen[type] = true; if (!d.boss) toast('Nuevo virus: ' + d.name + ', ' + d.desc); }
@@ -1011,6 +1051,7 @@ function pickType() {
   return 'keylogger';
 }
 function burst(x, y, cols, n = 10, spd = 70) {
+  if (LOW) n = Math.ceil(n / 3);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = rand(.3, 1) * spd;
     S.parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(.25, .6), max: .6, col: pick(cols), sz: Math.random() < .3 ? 2 : 1});
@@ -1128,6 +1169,9 @@ function killEnemy(e) {
   if (e.boss) {
     S.boss = null; S.arena = null; S.shake = 10; toast('¡' + ETYPES[e.type].name + ' eliminado!');
     const gone = RETIRE_ORDER[S.bossKills]; S.bossKills++;
+    // breather: easier from here, a few seconds without new viruses, half the life back
+    S.diff *= RELIEF; S.spawnT = CALM; S.waveT = Math.max(S.waveT, 60); S.ebul = []; S.mines = []; S.slams = [];
+    S.p.hp = Math.min(MAXHP, S.p.hp + MAXHP / 2);
     if (gone) setTimeout(() => toast('Ya no saldrán más ' + ETYPES[gone].name.toLowerCase() + 's'), 2000);
     for (let i = 0; i < 14; i++) S.gems.push({x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 5, big: true, age: 0, col: GEMCOL.gold});
     dropPickup('fw', e.x, e.y);
@@ -1225,6 +1269,7 @@ function gainXp(v) {
 function update(dt) {
   const p = S.p;
   S.t += dt;
+  if (!S.arena) S.diff += dt;
   if (S.mode === 'play') {
     let ix = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), iy = (keys.s ? 1 : 0) - (keys.w ? 1 : 0);
     const kl = Math.hypot(ix, iy); if (kl) { ix /= kl; iy /= kl; }
@@ -1257,15 +1302,15 @@ function update(dt) {
   S.spawnT -= dt;
   if (S.arena) { // boss fight: very few minions
     if (S.spawnT <= 0) { S.spawnT = BOSS_SPAWN; if (S.enemies.filter(e => !e.boss && e.type !== 'dron').length < BOSS_MINIONS) spawnEnemy(pickType()); }
-  } else if (S.spawnT <= 0 && S.enemies.length < 180) {
-    S.spawnT = Math.max(.3, 1.7 - S.t * .0065) * 1; // gentler first minutes, same pressure later (same rate during a boss)
-    const n = 1 + Math.floor(S.t / 90);
+  } else if (S.spawnT <= 0 && S.enemies.length < (LOW ? 90 : 130)) {
+    S.spawnT = Math.max(.45, 1.7 - S.diff * .0065); // gentle at first and again after each boss
+    const n = Math.min(MAX_PER_SPAWN, 1 + Math.floor(S.diff / 90));
     for (let i = 0; i < n; i++) spawnEnemy(pickType());
   }
   if (!S.arena) S.waveT -= dt; // no hordes during a boss fight
   if (S.waveT <= 0) {
     S.waveT = 80; toast('¡Oleada de virus!'); alertImg('ui.alert.ddos');
-    const n = 12 + Math.floor(S.t / 22), type0 = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano', type = retired(type0) ? pickType() : type0;
+    const n = Math.min(26, 12 + Math.floor(S.diff / 22)), type0 = S.t > 240 ? pick(['troyano', 'spyware', 'keylogger']) : S.t > 90 ? 'troyano' : 'gusano', type = retired(type0) ? pickType() : type0;
     for (let i = 0; i < n; i++) spawnEnemy(type, i / n * Math.PI * 2, spawnR() - 20);
   }
   S.planeT -= dt; if (S.planeT <= 0) { S.planeT = rand(32, 50); spawnPlane(); }
@@ -1424,7 +1469,8 @@ function update(dt) {
     if (d < 8 && S.mode === 'play') { g.dead = true; sfx('gem'); gainXp(g.v); }
   }
   S.gems = S.gems.filter(g => !g.dead && (g.age < 90 || g.pull));
-  if (S.gems.length > 400) S.gems.splice(0, S.gems.length - 400);
+  const maxGems = LOW ? 100 : 180;
+  while (S.gems.length > maxGems) { const old = S.gems.shift(), into = S.gems[0]; into.v += old.v; into.big = into.big || into.v >= 5; } // merge, so no XP is lost
 
   // planes and supply crates
   for (const pl of S.planes) {
@@ -1448,7 +1494,8 @@ function update(dt) {
   // particles
   for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .9; q.vy *= .9; q.life -= dt; }
   S.parts = S.parts.filter(q => q.life > 0);
-  if (S.parts.length > 600) S.parts.splice(0, S.parts.length - 600);
+  const maxParts = LOW ? 80 : 300;
+  if (S.parts.length > maxParts) S.parts.splice(0, S.parts.length - maxParts);
   for (const r of S.rings) { r.r += r.grow * dt; r.life -= dt; }
   S.rings = S.rings.filter(r => r.life > 0);
 
@@ -1479,7 +1526,7 @@ function render() {
   const p = S.p;
   // camera
   const tx = p.x - W / 2, ty = p.y - H / 2;
-  S.cam.x += (tx - S.cam.x) * .18; S.cam.y += (ty - S.cam.y) * .18;
+  S.cam.x += (tx - S.cam.x) * camK; S.cam.y += (ty - S.cam.y) * camK;
   let shx = 0, shy = 0;
   if (S.shake > 0 && !reduceMotion) { shx = rand(-1, 1) * S.shake * .4; shy = rand(-1, 1) * S.shake * .4; }
   cx.setTransform(RS, 0, 0, RS, 0, 0);
@@ -1487,15 +1534,19 @@ function render() {
   const X = x => snap(x - camX), Y = y => snap(y - camY);
 
   // ground
-  const t0x = Math.floor(camX / T), t0y = Math.floor(camY / T);
-  for (let j = 0; j <= H / T + 1; j++) for (let i = 0; i <= W / T + 1; i++) {
-    const tx2 = t0x + i, ty2 = t0y + j;
-    drawTile(biomeAtTile(tx2, ty2), tx2 * T - camX, ty2 * T - camY, hash(tx2, ty2), tx2, ty2, clock);
+  if (IMG['tile.red0']) drawGround(camX, camY);
+  else {
+    const t0x = Math.floor(camX / T), t0y = Math.floor(camY / T);
+    for (let j = 0; j <= H / T + 1; j++) for (let i = 0; i <= W / T + 1; i++) {
+      const tx2 = t0x + i, ty2 = t0y + j;
+      drawTile(biomeAtTile(tx2, ty2), tx2 * T - camX, ty2 * T - camY, hash(tx2, ty2), tx2, ty2, clock);
+    }
   }
-  if (IMG['tile.red0']) { cx.fillStyle = 'rgba(4,8,22,.38)'; cx.fillRect(0, 0, W, H); } // floor sits darker than the sprites, like the mockup
+  // anything this far outside the screen is not drawn
+  const seen = (o, m = 24) => o.x > camX - m && o.x < camX + W + m && o.y > camY - m && o.y < camY + H + m;
 
   // gems
-  for (const g of S.gems) { const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (!blink) drawGem(g, Math.round(X(g.x)), Math.round(Y(g.y)) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
+  for (const g of S.gems) { if (!seen(g)) continue; const blink = g.age > 80 && Math.floor(clock * 8) % 2; if (!blink) drawGem(g, Math.round(X(g.x)), Math.round(Y(g.y)) + 3 + Math.round(Math.sin(clock * 4 + g.x) * 1)); }
 
   // mines
   for (const m of S.mines) {
@@ -1534,7 +1585,7 @@ function render() {
   }
 
   // enemies + player (sorted by y for overlap)
-  const list = S.enemies.map(e => ({y: e.y, e}));
+  const list = S.enemies.filter(e => seen(e, 48)).map(e => ({y: e.y, e}));
   if (S.mode !== 'dying' && S.mode !== 'over') list.push({y: p.y, me: true});
   list.sort((a, b) => a.y - b.y);
   for (const it of list) {
@@ -1594,7 +1645,7 @@ function render() {
   }
 
   // particles & rings
-  for (const q of S.parts) { if (q.life < .1 && Math.floor(clock * 30) % 2) continue; cx.fillStyle = q.col; cx.fillRect(X(q.x), Y(q.y), q.sz, q.sz); }
+  for (const q of S.parts) { if (!seen(q, 4) || q.life < .1 && Math.floor(clock * 30) % 2) continue; cx.fillStyle = q.col; cx.fillRect(X(q.x), Y(q.y), q.sz, q.sz); }
   for (const r of S.rings) ringPx(X(r.x), Y(r.y), r.r, r.col || (r.life / r.max > .5 ? '#ffd23c' : '#f07a1e'));
 
   for (const f of S.fx) drawC(IMG['fx.' + f.kind + (1 + Math.min(FX_N[f.kind] - 1, Math.floor(f.t / .08)))], X(f.x), Y(f.y), 0, f.scale);
@@ -1631,7 +1682,6 @@ function render() {
     cx.fillStyle = f ? '#ff4a3a' : '#c8281e'; cx.fillRect(l - 2, t - 2, r - l + 4, 2); cx.fillRect(l - 2, b, r - l + 4, 2); cx.fillRect(l - 2, t, 2, b - t); cx.fillRect(r, t, 2, b - t);
     cx.globalAlpha = 1;
   }
-  cx.imageSmoothingEnabled = true; cx.drawImage(vignette, 0, 0, W, H); cx.imageSmoothingEnabled = RS < AK;
 
   if (S.mode === 'play') for (const [j, c1, c2] of [[joy, '#c8281e', '#f07a1e'], [aimJoy, '#1a8fb0', '#3ff0e0']]) {
     if (!j) continue;
@@ -1948,6 +1998,7 @@ document.addEventListener('click', ev => {
   else if (a === 'back') { if (prevScreen === 'over') { S.mode = 'over'; show('over'); } else { S.mode = 'menu'; show('menu'); } }
   else if (a === 'qnext') openUpgrade();
   else if (a === 'rounext') closeChest();
+  else if (a === 'gfx') cycleGfx();
   else if (a === 'resume' || a === 'pausebtn') pauseToggle();
   else if (a === 'quit') { S.mode = 'menu'; newGame(); S.mode = 'menu'; show('menu'); }
   else if (a === 'copy') {
@@ -2032,7 +2083,7 @@ function applyLayout() {
   const nw = portrait ? 270 : 480, nh = portrait ? clamp(Math.round(270 * innerHeight / innerWidth), 440, 600) : 270;
   stage.classList.toggle('portrait', portrait);
   if (nw === W && nh === H) return;
-  W = nw; H = nh; setCanvasSize(); vignette = makeVignette();
+  W = nw; H = nh; setCanvasSize();
   stage.style.setProperty('--w', W); stage.style.setProperty('--h', H);
 }
 function fit() {
@@ -2046,18 +2097,24 @@ addEventListener('resize', fit); fit();
 let last = performance.now();
 let fpsSum = 0, fpsN = 0;
 function frame(now) {
-  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now; clock += dt;
-  if (RS > 1 && S.mode === 'play' && S.t > 3 && raw < .5) { // light mode: if the HD canvas runs under ~30 fps for 2 seconds, go back to 1x
-    fpsSum += raw; if (++fpsN >= 90) { if (fpsSum / fpsN > .033) { RS = 1; setCanvasSize(); try { localStorage.setItem('ovc_q', '1'); } catch (e) {} } fpsSum = 0; fpsN = 0; }
+  const raw = Math.max(0, (now - last) / 1000), real = Math.min(.2, raw); last = now; clock += real;
+  // auto quality: under ~40 fps for 60 frames, first drop HD, then switch to light mode
+  if (GFX === 'auto' && !urlQ && !LOW && S.mode === 'play' && S.t > 3 && raw < .5) {
+    fpsSum += raw;
+    if (++fpsN >= 60) {
+      if (fpsSum / fpsN > .025) { if (RS > 1) RS = 1; else LOW = true; setCanvasSize(); }
+      fpsSum = 0; fpsN = 0;
+    }
   }
-  if (S.mode === 'play' || S.mode === 'dying') update(dt);
-  else if (S.mode === 'menu') { S.p.x += 14 * dt; S.p.y += 6 * dt; S.p.moving = true; S.p.walk += dt; S.p.aim = Math.sin(clock * .7) * .6; }
+  if (S.mode === 'menu') { S.p.x += 14 * real; S.p.y += 6 * real; S.p.moving = true; S.p.walk += real; S.p.aim = Math.sin(clock * .7) * .6; }
+  for (let left = real; left > .0005 && (S.mode === 'play' || S.mode === 'dying'); ) { const step = Math.min(.034, left); update(step); left -= step; }
+  camK = 1 - Math.pow(.82, real * 60);
   render(); if (!$('hud').hidden) hud();
   requestAnimationFrame(frame);
 }
 show('menu');
 requestAnimationFrame(frame);
-Object.assign(window, {dbg: {get S() { return S; }, get RS() { return RS; }, setRS(v) { RS = v; setCanvasSize(); }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, openChest, dropPickup, UPG, ETYPES, ANIM, IMG, Q}});
+Object.assign(window, {dbg: {get S() { return S; }, get RS() { return RS; }, get LOW() { return LOW; }, setRS(v) { RS = v; setCanvasSize(); }, startGame, startBoss, update, render, spawnEnemy, openUpgrade, chooseUpgrade, openChest, dropPickup, UPG, ETYPES, ANIM, IMG, Q}});
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
